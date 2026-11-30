@@ -1474,7 +1474,7 @@ void affect_join (CHAR_DATA * ch, AFFECT_DATA * paf)
     {
         if (paf_old->type == paf->type)
         {
-            paf->level = (paf->level += paf_old->level) / 2;
+            paf->level = (paf->level + paf_old->level) / 2;
             paf->duration += paf_old->duration;
             paf->modifier += paf_old->modifier;
             affect_remove (ch, paf_old);
@@ -3450,7 +3450,7 @@ void default_colour (CHAR_DATA * ch)
 
 void all_colour (CHAR_DATA * ch, char *argument)
 {
-    char buf[100];
+    char buf[MAX_INPUT_LENGTH];
     char buf2[100];
     int colour;
     int bright;
@@ -3618,7 +3618,7 @@ void all_colour (CHAR_DATA * ch, char *argument)
     ch->pcdata->fight_thit[0] = bright;
     ch->pcdata->fight_skill[0] = bright;
 
-    sprintf (buf, "All Colour settings set to %s.\n\r", buf2);
+    snprintf (buf, sizeof (buf), "All Colour settings set to %s.\n\r", buf2);
     send_to_char_bw (buf, ch);
 
     return;

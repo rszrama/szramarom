@@ -162,11 +162,11 @@ void ban_site (CHAR_DATA * ch, char *argument, bool fPerm)
         add_buf (buffer, "Banned sites  level  type     status\n\r");
         for (pban = ban_list; pban != NULL; pban = pban->next)
         {
-            sprintf (buf2, "%s%s%s",
+            snprintf (buf2, sizeof (buf2), "%s%.200s%s",
                      IS_SET (pban->ban_flags, BAN_PREFIX) ? "*" : "",
                      pban->name,
                      IS_SET (pban->ban_flags, BAN_SUFFIX) ? "*" : "");
-            sprintf (buf, "%-12s    %-3d  %-7s  %s\n\r",
+            snprintf (buf, sizeof (buf), "%-12.202s    %-3d  %-7s  %s\n\r",
                      buf2, pban->level,
                      IS_SET (pban->ban_flags, BAN_NEWBIES) ? "newbies" :
                      IS_SET (pban->ban_flags, BAN_PERMIT) ? "permit" :

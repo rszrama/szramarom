@@ -620,7 +620,7 @@ void do_socials (CHAR_DATA * ch, char *argument)
 
     for (iSocial = 0; social_table[iSocial].name[0] != '\0'; iSocial++)
     {
-        sprintf (buf, "%-12s", social_table[iSocial].name);
+        snprintf (buf, sizeof (buf), "%-12.40s", social_table[iSocial].name);
         send_to_char (buf, ch);
         if (++col % 6 == 0)
             send_to_char ("\n\r", ch);
