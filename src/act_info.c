@@ -2097,6 +2097,7 @@ void do_whois (CHAR_DATA * ch, char *argument)
     if (!found)
     {
         send_to_char ("No one of that name is playing.\n\r", ch);
+        free_buf (output);
         return;
     }
 

@@ -426,6 +426,7 @@ HEDIT (hedit_list)
             add_buf (buffer, "\n\r");
 
         page_to_char (buf_string (buffer), ch);
+        free_buf (buffer);
         return FALSE;
     }
 
@@ -452,6 +453,7 @@ HEDIT (hedit_list)
             add_buf (buffer, "\n\r");
 
         page_to_char (buf_string (buffer), ch);
+        free_buf (buffer);
         return FALSE;
     }
 

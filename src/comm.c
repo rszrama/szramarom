@@ -962,13 +962,10 @@ void init_descriptor (int control)
 	else
 		dnew->connected = CON_ANSI;
     dnew->ansi = mud_ansicolor;
-    dnew->showstr_head = NULL;
-    dnew->showstr_point = NULL;
-    dnew->outsize = 2000;
     dnew->pEdit = NULL;            /* OLC */
     dnew->pString = NULL;        /* OLC */
     dnew->editor = 0;            /* OLC */
-    dnew->outbuf = alloc_mem (dnew->outsize);
+    /* outsize, outbuf, and showstr_* are already set by new_descriptor() */
 
     size = sizeof (sock);
     if (getpeername (desc, (struct sockaddr *) &sock, (socklen_t *) &size) < 0)
@@ -1958,6 +1955,7 @@ void page_to_char_bw (const char *txt, CHAR_DATA * ch)
 #if defined(macintosh)
     send_to_char_bw (txt, ch);
 #else
+    free_showstr (ch->desc);
     ch->desc->showstr_head = alloc_mem (strlen (txt) + 1);
     strcpy (ch->desc->showstr_head, txt);
     ch->desc->showstr_point = ch->desc->showstr_head;
@@ -2097,6 +2095,7 @@ void page_to_char (const char *txt, CHAR_DATA * ch)
                 *++point2 = '\0';
             }
             *point2 = '\0';
+            free_showstr (ch->desc);
             ch->desc->showstr_head = alloc_mem (strlen (buf) + 1);
             strcpy (ch->desc->showstr_head, buf);
             ch->desc->showstr_point = ch->desc->showstr_head;
@@ -2115,6 +2114,7 @@ void page_to_char (const char *txt, CHAR_DATA * ch)
                 *++point2 = '\0';
             }
             *point2 = '\0';
+            free_showstr (ch->desc);
             ch->desc->showstr_head = alloc_mem (strlen (buf) + 1);
             strcpy (ch->desc->showstr_head, buf);
             ch->desc->showstr_point = ch->desc->showstr_head;
@@ -2137,12 +2137,7 @@ void show_string (struct descriptor_data *d, char *input)
     one_argument (input, buf);
     if (buf[0] != '\0')
     {
-        if (d->showstr_head)
-        {
-            free_mem (d->showstr_head, strlen (d->showstr_head));
-            d->showstr_head = 0;
-        }
-        d->showstr_point = 0;
+        free_showstr (d);
         return;
     }
 
@@ -2165,12 +2160,7 @@ void show_string (struct descriptor_data *d, char *input)
             {
                 if (!*chk)
                 {
-                    if (d->showstr_head)
-                    {
-                        free_mem (d->showstr_head, strlen (d->showstr_head));
-                        d->showstr_head = 0;
-                    }
-                    d->showstr_point = 0;
+                    free_showstr (d);
                 }
             }
             return;

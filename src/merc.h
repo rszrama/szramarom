@@ -42,9 +42,24 @@
 #define DECLARE_SPELL_FUN( fun )    SPELL_FUN fun
 #endif
 
+/*
+ * Apple clang and other modern Unix compilers define __APPLE__ and/or
+ * __unix__ but not the traditional unix macro this tree keys on for
+ * paths and sockets.  Classic Mac OS (macintosh) still undefines unix
+ * later, so that path is unchanged.
+ */
+#if (defined(__APPLE__) || defined(__unix__)) && !defined(unix)
+#define unix
+#endif
+
 /* system calls */
+#if defined(macintosh)
 int unlink();
 int system();
+#else
+#include <unistd.h>
+#include <stdlib.h>
+#endif
 
 
 

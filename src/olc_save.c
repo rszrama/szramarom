@@ -78,7 +78,7 @@ char *fix_string (const char *str)
  Purpose:    Saves the listing of files to be loaded at startup.
  Called by:    do_asave(olc_save.c).
  ****************************************************************************/
-void save_area_list ()
+void save_area_list (void)
 {
     FILE *fp;
     AREA_DATA *pArea;

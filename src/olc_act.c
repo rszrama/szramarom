@@ -365,6 +365,7 @@ REDIT (redit_rlist)
     if (!found)
     {
         send_to_char ("Room(s) not found in this area.\n\r", ch);
+        free_buf (buf1);
         return FALSE;
     }
 
@@ -420,6 +421,7 @@ REDIT (redit_mlist)
     if (!found)
     {
         send_to_char ("Mobile(s) not found in this area.\n\r", ch);
+        free_buf (buf1);
         return FALSE;
     }
 
@@ -478,6 +480,7 @@ REDIT (redit_olist)
     if (!found)
     {
         send_to_char ("Object(s) not found in this area.\n\r", ch);
+        free_buf (buf1);
         return FALSE;
     }
 

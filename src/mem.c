@@ -41,16 +41,12 @@ extern int top_room;
 extern int top_mprog_index;
 
 AREA_DATA *area_free;
-EXTRA_DESCR_DATA *extra_descr_free;
 EXIT_DATA *exit_free;
 ROOM_INDEX_DATA *room_index_free;
 OBJ_INDEX_DATA *obj_index_free;
 SHOP_DATA *shop_free;
 MOB_INDEX_DATA *mob_index_free;
 RESET_DATA *reset_free;
-HELP_DATA *help_free;
-
-HELP_DATA *help_last;
 
 void free_extra_descr args ((EXTRA_DESCR_DATA * pExtra));
 void free_affect args ((AFFECT_DATA * af));
@@ -349,6 +345,7 @@ void free_obj_index (OBJ_INDEX_DATA * pObj)
     free_string (pObj->name);
     free_string (pObj->short_descr);
     free_string (pObj->description);
+    free_string (pObj->material);
 
     for (pAf = pObj->affected; pAf; pAf = pAf->next)
     {
@@ -434,11 +431,20 @@ MOB_INDEX_DATA *new_mob_index (void)
 
 void free_mob_index (MOB_INDEX_DATA * pMob)
 {
+    MPROG_LIST *mp, *mp_next;
+
     free_string (pMob->player_name);
     free_string (pMob->short_descr);
     free_string (pMob->long_descr);
     free_string (pMob->description);
-    free_mprog (pMob->mprogs);
+    free_string (pMob->material);
+
+    for (mp = pMob->mprogs; mp != NULL; mp = mp_next)
+    {
+        mp_next = mp->next;
+        free_mprog (mp);
+    }
+    pMob->mprogs = NULL;
 
     free_shop (pMob->pShop);
 

@@ -50,6 +50,7 @@ void	free_ban args( (BAN_DATA *ban) );
 #define DD DESCRIPTOR_DATA
 DD	*new_descriptor args( (void) );
 void	free_descriptor args( (DESCRIPTOR_DATA *d) );
+void	free_showstr args( (DESCRIPTOR_DATA *d) );
 #undef DD
 
 /* char gen data recycling */
