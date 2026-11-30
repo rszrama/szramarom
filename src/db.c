@@ -2232,7 +2232,7 @@ CHAR_DATA *create_mobile (MOB_INDEX_DATA * pMobIndex)
         mob->form = pMobIndex->form;
         mob->parts = pMobIndex->parts;
         mob->size = SIZE_MEDIUM;
-        mob->material = "";
+        mob->material = &str_empty[0];
 
         for (i = 0; i < MAX_STATS; i++)
             mob->perm_stat[i] = 11 + mob->level / 4;
@@ -2258,10 +2258,14 @@ void clone_mobile (CHAR_DATA * parent, CHAR_DATA * clone)
         return;
 
     /* start fixing values */
+    free_string (clone->name);
     clone->name = str_dup (parent->name);
     clone->version = parent->version;
+    free_string (clone->short_descr);
     clone->short_descr = str_dup (parent->short_descr);
+    free_string (clone->long_descr);
     clone->long_descr = str_dup (parent->long_descr);
+    free_string (clone->description);
     clone->description = str_dup (parent->description);
     clone->group = parent->group;
     clone->sex = parent->sex;
@@ -2298,6 +2302,7 @@ void clone_mobile (CHAR_DATA * parent, CHAR_DATA * clone)
     clone->form = parent->form;
     clone->parts = parent->parts;
     clone->size = parent->size;
+    free_string (clone->material);
     clone->material = str_dup (parent->material);
     clone->off_flags = parent->off_flags;
     clone->dam_type = parent->dam_type;
@@ -2486,8 +2491,11 @@ void clone_object (OBJ_DATA * parent, OBJ_DATA * clone)
         return;
 
     /* start fixing the object */
+    free_string (clone->name);
     clone->name = str_dup (parent->name);
+    free_string (clone->short_descr);
     clone->short_descr = str_dup (parent->short_descr);
+    free_string (clone->description);
     clone->description = str_dup (parent->description);
     clone->item_type = parent->item_type;
     clone->extra_flags = parent->extra_flags;
@@ -2496,6 +2504,7 @@ void clone_object (OBJ_DATA * parent, OBJ_DATA * clone)
     clone->cost = parent->cost;
     clone->level = parent->level;
     clone->condition = parent->condition;
+    free_string (clone->material);
     clone->material = str_dup (parent->material);
     clone->timer = parent->timer;
 

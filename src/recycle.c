@@ -106,6 +106,19 @@ DESCRIPTOR_DATA *new_descriptor (void)
     return d;
 }
 
+void free_showstr (DESCRIPTOR_DATA * d)
+{
+    if (d == NULL)
+        return;
+
+    if (d->showstr_head)
+    {
+        free_mem (d->showstr_head, strlen (d->showstr_head) + 1);
+        d->showstr_head = NULL;
+    }
+    d->showstr_point = NULL;
+}
+
 void free_descriptor (DESCRIPTOR_DATA * d)
 {
     if (!IS_VALID (d))
@@ -113,6 +126,7 @@ void free_descriptor (DESCRIPTOR_DATA * d)
 
     free_string (d->host);
     free_mem (d->outbuf, d->outsize);
+    free_showstr (d);
     INVALIDATE (d);
     d->next = descriptor_free;
     descriptor_free = d;
@@ -264,6 +278,7 @@ void free_obj (OBJ_DATA * obj)
     free_string (obj->description);
     free_string (obj->short_descr);
     free_string (obj->owner);
+    free_string (obj->material);
     INVALIDATE (obj);
 
     obj->next = obj_free;
@@ -348,6 +363,12 @@ void free_char (CHAR_DATA * ch)
     free_string (ch->description);
     free_string (ch->prompt);
     free_string (ch->prefix);
+    free_string (ch->material);
+    if (ch->gen_data)
+    {
+        free_gen_data (ch->gen_data);
+        ch->gen_data = NULL;
+    }
 /*    free_note (ch->pnote); */
     free_pcdata (ch->pcdata);
 
@@ -408,6 +429,13 @@ void free_pcdata (PC_DATA * pcdata)
         free_string (pcdata->alias[alias]);
         free_string (pcdata->alias_sub[alias]);
     }
+
+    if (pcdata->in_progress)
+    {
+        free_note (pcdata->in_progress);
+        pcdata->in_progress = NULL;
+    }
+
     INVALIDATE (pcdata);
     pcdata->next = pcdata_free;
     pcdata_free = pcdata;
@@ -645,6 +673,8 @@ void free_mprog (MPROG_LIST * mp)
     if (!IS_VALID (mp))
         return;
 
+    free_string (mp->trig_phrase);
+    /* mp->code is shared with MPROG_CODE; do not free it here */
     INVALIDATE (mp);
     mp->next = mprog_free;
     mprog_free = mp;

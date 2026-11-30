@@ -1497,7 +1497,10 @@ void do_quit (CHAR_DATA * ch, char *argument)
 
 	/* Free note that might be there somehow */
 	if (ch->pcdata->in_progress)
+	{
 		free_note (ch->pcdata->in_progress);
+		ch->pcdata->in_progress = NULL;
+	}
 
     id = ch->id;
     d = ch->desc;

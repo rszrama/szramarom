@@ -1901,13 +1901,13 @@ void do_owhere (CHAR_DATA * ch, char *argument)
     number = 0;
     max_found = 200;
 
-    buffer = new_buf ();
-
     if (argument[0] == '\0')
     {
         send_to_char ("Find what?\n\r", ch);
         return;
     }
+
+    buffer = new_buf ();
 
     for (obj = object_list; obj != NULL; obj = obj->next)
     {
@@ -4868,7 +4868,10 @@ void qmconfig_read (void) {
 				break;
 			case 'E':
 				if (!str_cmp(word, "END"))
+				{
+					fclose (fp);
 					return;
+				}
 				break;
 			case 'T':
 				KEY ("Telnetga", mud_telnetga, fread_number(fp));

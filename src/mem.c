@@ -345,6 +345,7 @@ void free_obj_index (OBJ_INDEX_DATA * pObj)
     free_string (pObj->name);
     free_string (pObj->short_descr);
     free_string (pObj->description);
+    free_string (pObj->material);
 
     for (pAf = pObj->affected; pAf; pAf = pAf->next)
     {
@@ -430,11 +431,20 @@ MOB_INDEX_DATA *new_mob_index (void)
 
 void free_mob_index (MOB_INDEX_DATA * pMob)
 {
+    MPROG_LIST *mp, *mp_next;
+
     free_string (pMob->player_name);
     free_string (pMob->short_descr);
     free_string (pMob->long_descr);
     free_string (pMob->description);
-    free_mprog (pMob->mprogs);
+    free_string (pMob->material);
+
+    for (mp = pMob->mprogs; mp != NULL; mp = mp_next)
+    {
+        mp_next = mp->next;
+        free_mprog (mp);
+    }
+    pMob->mprogs = NULL;
 
     free_shop (pMob->pShop);
 
