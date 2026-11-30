@@ -2156,7 +2156,8 @@ void show_string (struct descriptor_data *d, char *input)
         {
             *scan = '\0';
             write_to_buffer (d, buffer, strlen (buffer));
-            for (chk = d->showstr_point; isspace (*chk); chk++);
+            for (chk = d->showstr_point; isspace (*chk); chk++)
+                ;
             {
                 if (!*chk)
                 {
@@ -2195,7 +2196,6 @@ void act_new (const char *format, CHAR_DATA * ch, const void *arg1,
     char *point;
     char *pbuff;
     char buffer[MSL * 2];
-    bool fColour = FALSE;
 
 
     /*
@@ -2248,7 +2248,6 @@ void act_new (const char *format, CHAR_DATA * ch, const void *arg1,
                 *point++ = *str++;
                 continue;
             }
-            fColour = TRUE;
             ++str;
             i = " <@@@> ";
 
@@ -2388,7 +2387,7 @@ int colour (char type, CHAR_DATA * ch, char *string)
 {
     PC_DATA *col;
     char code[20];
-    char *p = '\0';
+    char *p = NULL;
 
     if (ch && IS_NPC (ch))
         return (0);

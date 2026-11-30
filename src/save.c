@@ -115,17 +115,18 @@ void save_char_obj (CHAR_DATA * ch)
     if (IS_NPC (ch))
         return;
 
-	/*
-	 * Fix by Edwin. JR -- 10/15/00
-	 *
-	 * Don't save if the character is invalidated.
-	 * This might happen during the auto-logoff of players.
-	 * (or other places not yet found out)
-	 */
-	if ( !IS_VALID(ch)) {
-    	bug("save_char_obj: Trying to save an invalidated character.\n",0);
-    	return;
-	}
+    /*
+     * Fix by Edwin. JR -- 10/15/00
+     *
+     * Don't save if the character is invalidated.
+     * This might happen during the auto-logoff of players.
+     * (or other places not yet found out)
+     */
+    if (!IS_VALID (ch))
+    {
+        bug ("save_char_obj: Trying to save an invalidated character.\n", 0);
+        return;
+    }
 
     if (ch->desc != NULL && ch->desc->original != NULL)
         ch = ch->desc->original;
