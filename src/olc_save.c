@@ -512,7 +512,9 @@ void save_rooms (FILE * fp, AREA_DATA * pArea)
                         int locks = 0;
 
                         /* HACK : TO PREVENT EX_LOCKED etc without EX_ISDOOR
-                           to stop booting the mud */
+                           to stop booting the mud.
+                           EX_ONEWAY is not a door flag and must not force
+                           or clear EX_ISDOOR. */
                         if (IS_SET (pExit->rs_flags, EX_CLOSED)
                             || IS_SET (pExit->rs_flags, EX_LOCKED)
                             || IS_SET (pExit->rs_flags, EX_PICKPROOF)
@@ -527,7 +529,8 @@ void save_rooms (FILE * fp, AREA_DATA * pArea)
                             REMOVE_BIT (pExit->rs_flags, EX_ISDOOR);
 
                         /* THIS SUCKS but it's backwards compatible */
-                        /* NOTE THAT EX_NOCLOSE NOLOCK etc aren't being saved */
+                        /* NOTE THAT EX_NOCLOSE NOLOCK etc aren't being saved.
+                           EX_ONEWAY is saved as lock value + 8 (see below). */
                         if (IS_SET (pExit->rs_flags, EX_ISDOOR)
                             && (!IS_SET (pExit->rs_flags, EX_PICKPROOF))
                             && (!IS_SET (pExit->rs_flags, EX_NOPASS)))
@@ -544,6 +547,9 @@ void save_rooms (FILE * fp, AREA_DATA * pArea)
                             && (IS_SET (pExit->rs_flags, EX_PICKPROOF))
                             && (IS_SET (pExit->rs_flags, EX_NOPASS)))
                             locks = 4;
+                        /* 8-12 = (0-4) plus EX_ONEWAY; see load_rooms. */
+                        if (IS_SET (pExit->rs_flags, EX_ONEWAY))
+                            locks += 8;
 
                         fprintf (fp, "D%d\n", pExit->orig_door);
                         fprintf (fp, "%s~\n",

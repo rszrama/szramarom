@@ -1318,6 +1318,7 @@ struct    kill_data
 #define EX_INFURIATING  (J)
 #define EX_NOCLOSE      (K)
 #define EX_NOLOCK       (L)
+#define EX_ONEWAY       (M)     /* intentional one-way; skipped by fix_exits */
 
 
 

@@ -1284,10 +1284,17 @@ bool change_exit (CHAR_DATA * ch, char *argument, int door)
         pToRoom = pRoom->exit[door]->u1.to_room;    /* ROM OLC */
         rev = rev_dir[door];
 
-        if (pToRoom->exit[rev] != NULL)
+        /* EX_ONEWAY is a property of this exit only.  Copying the
+         * other flags must not add or clear it on the reverse side.
+         */
+        if (value != EX_ONEWAY && pToRoom != NULL
+            && pToRoom->exit[rev] != NULL)
         {
-            pToRoom->exit[rev]->rs_flags = pRoom->exit[door]->rs_flags;
-            pToRoom->exit[rev]->exit_info = pRoom->exit[door]->exit_info;
+            int keep = pToRoom->exit[rev]->rs_flags & EX_ONEWAY;
+
+            pToRoom->exit[rev]->rs_flags =
+                (pRoom->exit[door]->rs_flags & ~EX_ONEWAY) | keep;
+            pToRoom->exit[rev]->exit_info = pToRoom->exit[rev]->rs_flags;
         }
 
         send_to_char ("Exit flag toggled.\n\r", ch);
