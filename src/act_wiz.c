@@ -4636,7 +4636,7 @@ void do_copyover (CHAR_DATA * ch, char *argument)
 }
 
 /* Recover from a copyover - load players */
-void copyover_recover ()
+void copyover_recover (void)
 {
     DESCRIPTOR_DATA *d;
     FILE *fp;

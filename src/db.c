@@ -54,15 +54,11 @@
 extern int _filbuf args ((FILE *));
 #endif
 
-#if !defined(OLD_RAND)
+#if !defined(OLD_RAND) && !defined(QMFIXES)
 #if !defined(linux)
-#if !defined(QMFIXES)
 long random ();
 #endif
-#endif
-#if !defined(QMFIXES)
 void srandom (unsigned int);
-#endif
 int getpid ();
 time_t time (time_t * tloc);
 #endif
@@ -248,7 +244,7 @@ void reset_area args ((AREA_DATA * pArea));
 /*
  * Big mama top level function.
  */
-void boot_db ()
+void boot_db (void)
 {
 
     /*
@@ -3570,7 +3566,7 @@ int number_bits (int width)
 static int rgiState[2 + 55];
 #endif
 
-void init_mm ()
+void init_mm (void)
 {
 #if defined (OLD_RAND)
     int *piState;

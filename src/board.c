@@ -110,7 +110,7 @@ void free_note (NOTE_DATA *note)
 }
 
 /* allocate memory for a new note or recycle */
-NOTE_DATA *new_note ()
+NOTE_DATA *new_note (void)
 {
 	NOTE_DATA *note;
 	
@@ -288,7 +288,7 @@ static void show_note_to_char (CHAR_DATA *ch, NOTE_DATA *note, int num)
 }
 
 /* Save changed boards */
-void save_notes ()
+void save_notes (void)
 {
 	int i;
 	 
@@ -401,7 +401,7 @@ static void load_board (BOARD_DATA *board)
 }
 
 /* Initialize structures. Load all boards. */
-void load_boards ()
+void load_boards (void)
 {
 	int i;
 	
