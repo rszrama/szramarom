@@ -2147,8 +2147,8 @@ extern sh_int  gsn_recall;
 #define IS_SWITCHED( ch )       ( ch->desc && ch->desc->original )
 #define IS_BUILDER(ch, Area)    ( !IS_NPC(ch) && !IS_SWITCHED( ch ) &&      \
                 ( ch->pcdata->security >= Area->security  \
-                || strstr( Area->builders, ch->name )      \
-                || strstr( Area->builders, "All" ) ) )
+                || is_exact_name( ch->name, Area->builders ) \
+                || is_exact_name( "All", Area->builders ) ) )
 
 /*
  * Object macros.

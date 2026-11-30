@@ -2685,9 +2685,16 @@ void do_title (CHAR_DATA * ch, char *argument)
     if (strlen (argument) > 45)
         argument[45] = '\0';
 
-	i = strlen(argument);
-    if (argument[i-1] == '{' && argument[i-2] != '{')
-		argument[i-1] = '\0';
+    if (argument[0] == '\0')
+    {
+        send_to_char ("Change your title to what?\n\r", ch);
+        return;
+    }
+
+    i = strlen (argument);
+    if (i >= 1 && argument[i - 1] == '{'
+        && (i < 2 || argument[i - 2] != '{'))
+        argument[i - 1] = '\0';
 
     if (argument[0] == '\0')
     {
