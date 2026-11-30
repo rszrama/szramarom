@@ -3461,23 +3461,22 @@ void all_colour (CHAR_DATA * ch, char *argument)
     if (!*argument)
         return;
 
-    if (!str_prefix (argument, "red"))
-    {
-        colour = (RED);
-        bright = NORMAL;
-        sprintf (buf2, "Red");
-    }
+    /* Check hi-* names first so a prefix match cannot steal them
+     * from the short names.  Each branch is exclusive (else if);
+     * a missing else after "red" used to fall through and report
+     * "Unrecognised colour" for colour all red.
+     */
     if (!str_prefix (argument, "hi-red"))
     {
         colour = (RED);
         bright = BRIGHT;
         sprintf (buf2, "Red");
     }
-    else if (!str_prefix (argument, "green"))
+    else if (!str_prefix (argument, "red"))
     {
-        colour = (GREEN);
+        colour = (RED);
         bright = NORMAL;
-        sprintf (buf2, "Green");
+        sprintf (buf2, "Red");
     }
     else if (!str_prefix (argument, "hi-green"))
     {
@@ -3485,11 +3484,11 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Green");
     }
-    else if (!str_prefix (argument, "yellow"))
+    else if (!str_prefix (argument, "green"))
     {
-        colour = (YELLOW);
+        colour = (GREEN);
         bright = NORMAL;
-        sprintf (buf2, "Yellow");
+        sprintf (buf2, "Green");
     }
     else if (!str_prefix (argument, "hi-yellow"))
     {
@@ -3497,11 +3496,11 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Yellow");
     }
-    else if (!str_prefix (argument, "blue"))
+    else if (!str_prefix (argument, "yellow"))
     {
-        colour = (BLUE);
+        colour = (YELLOW);
         bright = NORMAL;
-        sprintf (buf2, "Blue");
+        sprintf (buf2, "Yellow");
     }
     else if (!str_prefix (argument, "hi-blue"))
     {
@@ -3509,11 +3508,11 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Blue");
     }
-    else if (!str_prefix (argument, "magenta"))
+    else if (!str_prefix (argument, "blue"))
     {
-        colour = (MAGENTA);
+        colour = (BLUE);
         bright = NORMAL;
-        sprintf (buf2, "Magenta");
+        sprintf (buf2, "Blue");
     }
     else if (!str_prefix (argument, "hi-magenta"))
     {
@@ -3521,11 +3520,11 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Magenta");
     }
-    else if (!str_prefix (argument, "cyan"))
+    else if (!str_prefix (argument, "magenta"))
     {
-        colour = (CYAN);
+        colour = (MAGENTA);
         bright = NORMAL;
-        sprintf (buf2, "Cyan");
+        sprintf (buf2, "Magenta");
     }
     else if (!str_prefix (argument, "hi-cyan"))
     {
@@ -3533,16 +3532,22 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Cyan");
     }
-    else if (!str_prefix (argument, "white"))
+    else if (!str_prefix (argument, "cyan"))
     {
-        colour = (WHITE);
+        colour = (CYAN);
         bright = NORMAL;
-        sprintf (buf2, "White");
+        sprintf (buf2, "Cyan");
     }
     else if (!str_prefix (argument, "hi-white"))
     {
         colour = (WHITE);
         bright = BRIGHT;
+        sprintf (buf2, "White");
+    }
+    else if (!str_prefix (argument, "white"))
+    {
+        colour = (WHITE);
+        bright = NORMAL;
         sprintf (buf2, "White");
     }
     else if (!str_prefix (argument, "grey"))
