@@ -1961,6 +1961,28 @@ The letter is written in a reserved and dignified Spencer hand.
 
     Midgaard City Bank
 ~
+#3141
+sign bank~
+a sign~
+A sign hangs here, explaining how to bank your gold.~
+paper~
+furniture 0 0
+0 0 0 0 0
+0 0 0 P
+E
+sign bank~
+The sign is lettered in a careful common hand.
+
+    bank
+    bank balance
+    bank deposit <amount> gold
+    bank withdraw <amount> gold
+
+    You may use ALL in place of an amount.
+
+Give me your coins, and I shall change them for you, taking but 1 in 20 for
+my fee.  --- Otho the Changer
+~
 #3150
 coffee cup cinnamon~
 a cup of cinnamon coffee~
@@ -6305,6 +6327,7 @@ E 0 3350 0 16 A standard issue sword is loaded wielded of the cityguard
 E 0 3353 0 5 A standard issue vest is loaded on the body of the cityguard
 E 0 3354 0 11 A standard issue shield is loaded as a shield of the cityguard
 M 0 3162 1 3334 1 Load Otho the Changer
+O 0 3141 0 3334 A bank sign loaded to A Money Changer's Room
 O 0 3200 0 3352 The juke loaded to Grebe's Tavern
 O 0 3200 0 3355 The juke loaded to Andy's Pub
 O 0 3200 0 3356 The juke loaded to A Room in the Pub
