@@ -1469,14 +1469,12 @@ bool is_affected (CHAR_DATA * ch, int sn)
 void affect_join (CHAR_DATA * ch, AFFECT_DATA * paf)
 {
     AFFECT_DATA *paf_old;
-    bool found;
 
-    found = FALSE;
     for (paf_old = ch->affected; paf_old != NULL; paf_old = paf_old->next)
     {
         if (paf_old->type == paf->type)
         {
-            paf->level = (paf->level += paf_old->level) / 2;
+            paf->level = (paf->level + paf_old->level) / 2;
             paf->duration += paf_old->duration;
             paf->modifier += paf_old->modifier;
             affect_remove (ch, paf_old);
@@ -3452,7 +3450,7 @@ void default_colour (CHAR_DATA * ch)
 
 void all_colour (CHAR_DATA * ch, char *argument)
 {
-    char buf[100];
+    char buf[MAX_INPUT_LENGTH];
     char buf2[100];
     int colour;
     int bright;
@@ -3463,23 +3461,22 @@ void all_colour (CHAR_DATA * ch, char *argument)
     if (!*argument)
         return;
 
-    if (!str_prefix (argument, "red"))
-    {
-        colour = (RED);
-        bright = NORMAL;
-        sprintf (buf2, "Red");
-    }
+    /* Check hi-* names first so a prefix match cannot steal them
+     * from the short names.  Each branch is exclusive (else if);
+     * a missing else after "red" used to fall through and report
+     * "Unrecognised colour" for colour all red.
+     */
     if (!str_prefix (argument, "hi-red"))
     {
         colour = (RED);
         bright = BRIGHT;
         sprintf (buf2, "Red");
     }
-    else if (!str_prefix (argument, "green"))
+    else if (!str_prefix (argument, "red"))
     {
-        colour = (GREEN);
+        colour = (RED);
         bright = NORMAL;
-        sprintf (buf2, "Green");
+        sprintf (buf2, "Red");
     }
     else if (!str_prefix (argument, "hi-green"))
     {
@@ -3487,11 +3484,11 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Green");
     }
-    else if (!str_prefix (argument, "yellow"))
+    else if (!str_prefix (argument, "green"))
     {
-        colour = (YELLOW);
+        colour = (GREEN);
         bright = NORMAL;
-        sprintf (buf2, "Yellow");
+        sprintf (buf2, "Green");
     }
     else if (!str_prefix (argument, "hi-yellow"))
     {
@@ -3499,11 +3496,11 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Yellow");
     }
-    else if (!str_prefix (argument, "blue"))
+    else if (!str_prefix (argument, "yellow"))
     {
-        colour = (BLUE);
+        colour = (YELLOW);
         bright = NORMAL;
-        sprintf (buf2, "Blue");
+        sprintf (buf2, "Yellow");
     }
     else if (!str_prefix (argument, "hi-blue"))
     {
@@ -3511,11 +3508,11 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Blue");
     }
-    else if (!str_prefix (argument, "magenta"))
+    else if (!str_prefix (argument, "blue"))
     {
-        colour = (MAGENTA);
+        colour = (BLUE);
         bright = NORMAL;
-        sprintf (buf2, "Magenta");
+        sprintf (buf2, "Blue");
     }
     else if (!str_prefix (argument, "hi-magenta"))
     {
@@ -3523,11 +3520,11 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Magenta");
     }
-    else if (!str_prefix (argument, "cyan"))
+    else if (!str_prefix (argument, "magenta"))
     {
-        colour = (CYAN);
+        colour = (MAGENTA);
         bright = NORMAL;
-        sprintf (buf2, "Cyan");
+        sprintf (buf2, "Magenta");
     }
     else if (!str_prefix (argument, "hi-cyan"))
     {
@@ -3535,16 +3532,22 @@ void all_colour (CHAR_DATA * ch, char *argument)
         bright = BRIGHT;
         sprintf (buf2, "Cyan");
     }
-    else if (!str_prefix (argument, "white"))
+    else if (!str_prefix (argument, "cyan"))
     {
-        colour = (WHITE);
+        colour = (CYAN);
         bright = NORMAL;
-        sprintf (buf2, "White");
+        sprintf (buf2, "Cyan");
     }
     else if (!str_prefix (argument, "hi-white"))
     {
         colour = (WHITE);
         bright = BRIGHT;
+        sprintf (buf2, "White");
+    }
+    else if (!str_prefix (argument, "white"))
+    {
+        colour = (WHITE);
+        bright = NORMAL;
         sprintf (buf2, "White");
     }
     else if (!str_prefix (argument, "grey"))
@@ -3620,7 +3623,7 @@ void all_colour (CHAR_DATA * ch, char *argument)
     ch->pcdata->fight_thit[0] = bright;
     ch->pcdata->fight_skill[0] = bright;
 
-    sprintf (buf, "All Colour settings set to %s.\n\r", buf2);
+    snprintf (buf, sizeof (buf), "All Colour settings set to %s.\n\r", buf2);
     send_to_char_bw (buf, ch);
 
     return;

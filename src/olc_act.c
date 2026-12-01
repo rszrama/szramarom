@@ -888,23 +888,38 @@ AEDIT (aedit_builder)
 
     name[0] = UPPER (name[0]);
 
-    if (strstr (pArea->builders, name) != '\0')
+    if (is_exact_name (name, pArea->builders))
     {
-        pArea->builders = string_replace (pArea->builders, name, "\0");
-        pArea->builders = string_unpad (pArea->builders);
+        char word[MAX_INPUT_LENGTH];
+        char *list;
 
-        if (pArea->builders[0] == '\0')
+        buf[0] = '\0';
+        list = pArea->builders;
+        for (;;)
         {
-            free_string (pArea->builders);
-            pArea->builders = str_dup ("None");
+            list = one_argument (list, word);
+            if (word[0] == '\0')
+                break;
+            if (!str_cmp (word, name))
+                continue;
+            if (buf[0] != '\0')
+                strcat (buf, " ");
+            strcat (buf, word);
         }
+
+        free_string (pArea->builders);
+        if (buf[0] == '\0')
+            pArea->builders = str_dup ("None");
+        else
+            pArea->builders = string_proper (str_dup (buf));
+
         send_to_char ("Builder removed.\n\r", ch);
         return TRUE;
     }
     else
     {
         buf[0] = '\0';
-        if (strstr (pArea->builders, "None") != '\0')
+        if (is_exact_name ("None", pArea->builders))
         {
             pArea->builders = string_replace (pArea->builders, "None", "\0");
             pArea->builders = string_unpad (pArea->builders);
@@ -3337,8 +3352,6 @@ OEDIT (oedit_ed)
 
     if (!str_cmp (command, "format"))
     {
-        EXTRA_DESCR_DATA *ped = NULL;
-
         if (keyword[0] == '\0')
         {
             send_to_char ("Syntax:  ed format [keyword]\n\r", ch);
@@ -3349,7 +3362,6 @@ OEDIT (oedit_ed)
         {
             if (is_name (keyword, ed->keyword))
                 break;
-            ped = ed;
         }
 
         if (!ed)

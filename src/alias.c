@@ -56,13 +56,11 @@ void substitute_alias (DESCRIPTOR_DATA * d, char *argument)
     /* check for prefix */
     if (ch->prefix[0] != '\0' && str_prefix ("prefix", argument))
     {
-        if (strlen (ch->prefix) + strlen (argument) > MAX_INPUT_LENGTH - 2)
+        if (snprintf (prefix, sizeof (prefix), "%s %s", ch->prefix,
+                      argument) >= (int) sizeof (prefix))
             send_to_char ("Line to long, prefix not processed.\r\n", ch);
         else
-        {
-            sprintf (prefix, "%s %s", ch->prefix, argument);
             argument = prefix;
-        }
     }
 
     if (IS_NPC (ch) || ch->pcdata->alias[0] == NULL

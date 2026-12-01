@@ -690,7 +690,9 @@ char *numlines (char *string)
     while (*string)
     {
         string = getlinestr (string, tmpb);
-        sprintf (buf2, "%2d. %s\n\r", cnt++, tmpb);
+        snprintf (buf2, sizeof (buf2), "%2d. %.4580s\n\r", cnt++, tmpb);
+        if (strlen (buf) + strlen (buf2) >= sizeof (buf))
+            break;
         strcat (buf, buf2);
     }
 

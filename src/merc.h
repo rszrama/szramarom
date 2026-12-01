@@ -218,74 +218,74 @@ typedef void SPELL_FUN args( ( int sn, int level, CHAR_DATA *ch, void *vo,
 #define NORMAL      0        /* Bright/Normal colours */
 #define BRIGHT      1
 
-#define ALTER_COLOUR( type )    if( !str_prefix( argument, "red" ) )        \
-                {                        \
-                    ch->pcdata->type[0] = NORMAL;        \
-                    ch->pcdata->type[1] = RED;            \
-                }                        \
-                else if( !str_prefix( argument, "hi-red" ) )    \
+#define ALTER_COLOUR( type )    if( !str_prefix( argument, "hi-red" ) )    \
                 {                        \
                     ch->pcdata->type[0] = BRIGHT;        \
                     ch->pcdata->type[1] = RED;            \
                 }                        \
-                else if( !str_prefix( argument, "green" ) )    \
+                else if( !str_prefix( argument, "red" ) )        \
                 {                        \
                     ch->pcdata->type[0] = NORMAL;        \
-                    ch->pcdata->type[1] = GREEN;        \
+                    ch->pcdata->type[1] = RED;            \
                 }                        \
                 else if( !str_prefix( argument, "hi-green" ) )    \
                 {                        \
                     ch->pcdata->type[0] = BRIGHT;        \
                     ch->pcdata->type[1] = GREEN;        \
                 }                        \
-                else if( !str_prefix( argument, "yellow" ) )    \
+                else if( !str_prefix( argument, "green" ) )    \
                 {                        \
                     ch->pcdata->type[0] = NORMAL;        \
-                    ch->pcdata->type[1] = YELLOW;        \
+                    ch->pcdata->type[1] = GREEN;        \
                 }                        \
                 else if( !str_prefix( argument, "hi-yellow" ) )    \
                 {                        \
                     ch->pcdata->type[0] = BRIGHT;        \
                     ch->pcdata->type[1] = YELLOW;        \
                 }                        \
-                else if( !str_prefix( argument, "blue" ) )    \
+                else if( !str_prefix( argument, "yellow" ) )    \
                 {                        \
                     ch->pcdata->type[0] = NORMAL;        \
-                    ch->pcdata->type[1] = BLUE;        \
+                    ch->pcdata->type[1] = YELLOW;        \
                 }                        \
                 else if( !str_prefix( argument, "hi-blue" ) )    \
                 {                        \
                     ch->pcdata->type[0] = BRIGHT;        \
                     ch->pcdata->type[1] = BLUE;        \
                 }                        \
-                else if( !str_prefix( argument, "magenta" ) )    \
+                else if( !str_prefix( argument, "blue" ) )    \
                 {                        \
                     ch->pcdata->type[0] = NORMAL;        \
-                    ch->pcdata->type[1] = MAGENTA;        \
+                    ch->pcdata->type[1] = BLUE;        \
                 }                        \
                 else if( !str_prefix( argument, "hi-magenta" ) ) \
                 {                        \
                     ch->pcdata->type[0] = BRIGHT;        \
                     ch->pcdata->type[1] = MAGENTA;        \
                 }                        \
-                else if( !str_prefix( argument, "cyan" ) )    \
+                else if( !str_prefix( argument, "magenta" ) )    \
                 {                        \
                     ch->pcdata->type[0] = NORMAL;        \
-                    ch->pcdata->type[1] = CYAN;            \
+                    ch->pcdata->type[1] = MAGENTA;        \
                 }                        \
                 else if( !str_prefix( argument, "hi-cyan" ) )    \
                 {                        \
                     ch->pcdata->type[0] = BRIGHT;        \
                     ch->pcdata->type[1] = CYAN;            \
                 }                        \
-                else if( !str_prefix( argument, "white" ) )    \
+                else if( !str_prefix( argument, "cyan" ) )    \
                 {                        \
                     ch->pcdata->type[0] = NORMAL;        \
-                    ch->pcdata->type[1] = WHITE;        \
+                    ch->pcdata->type[1] = CYAN;            \
                 }                        \
                 else if( !str_prefix( argument, "hi-white" ) )    \
                 {                        \
                     ch->pcdata->type[0] = BRIGHT;        \
+                    ch->pcdata->type[1] = WHITE;        \
+                }                        \
+                else if( !str_prefix( argument, "white" ) )    \
+                {                        \
+                    ch->pcdata->type[0] = NORMAL;        \
                     ch->pcdata->type[1] = WHITE;        \
                 }                        \
                 else if( !str_prefix( argument, "grey" ) )    \
@@ -293,13 +293,13 @@ typedef void SPELL_FUN args( ( int sn, int level, CHAR_DATA *ch, void *vo,
                     ch->pcdata->type[0] = BRIGHT;        \
                     ch->pcdata->type[1] = BLACK;        \
                 }                        \
-                else if( !str_prefix( argument, "beep" ) )    \
-                {                        \
-                    ch->pcdata->type[2] = 1;            \
-                }                        \
                 else if( !str_prefix( argument, "nobeep" ) )    \
                 {                        \
                     ch->pcdata->type[2] = 0;            \
+                }                        \
+                else if( !str_prefix( argument, "beep" ) )    \
+                {                        \
+                    ch->pcdata->type[2] = 1;            \
                 }                        \
                 else                        \
                 {                        \
@@ -2147,8 +2147,8 @@ extern sh_int  gsn_recall;
 #define IS_SWITCHED( ch )       ( ch->desc && ch->desc->original )
 #define IS_BUILDER(ch, Area)    ( !IS_NPC(ch) && !IS_SWITCHED( ch ) &&      \
                 ( ch->pcdata->security >= Area->security  \
-                || strstr( Area->builders, ch->name )      \
-                || strstr( Area->builders, "All" ) ) )
+                || is_exact_name( ch->name, Area->builders ) \
+                || is_exact_name( "All", Area->builders ) ) )
 
 /*
  * Object macros.
