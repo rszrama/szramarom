@@ -204,7 +204,7 @@ dofile(src_dir .. "alias.lua")
 dofile(src_dir .. "init.lua")
 
 ok(szui ~= nil, "szui namespace exists")
-ok(szui.VERSION == "1.0.4", "version set")
+ok(szui.VERSION == "1.0.5", "version set")
 
 -- font helpers: getFont / getFontSize are absent here, so use the fallback
 ok(szui.font_name == nil, "nil getFont uses no named family")
@@ -273,7 +273,7 @@ ok(szui.hp_label.last_raise_seq ~= nil
    and szui.bg.last_lower_seq ~= nil
    and szui.hp_label.last_raise_seq > 0,
    "name labels are raised over the background")
-ok(szui.box.name:find("szui_104_", 1, true) ~= nil, "widgets use unique versioned names")
+ok(szui.box.name:find("szui_105_", 1, true) ~= nil, "widgets use unique versioned names")
 ok(szui.hp_label.name ~= "szui.hp_label", "name labels do not reuse old dotted names")
 ok(szui.status.last_echo:find("Unknown", 1, true) ~= nil
    or szui.status.last_echo:find("Waiting", 1, true) ~= nil
@@ -319,6 +319,15 @@ ok(szui.status.last_echo:find("Holding 10 gold, 181 silver", 1, true) ~= nil,
    "status holding gold/silver")
 ok(szui.status.last_echo:find("Currently standing", 1, true) ~= nil,
    "status position line")
+ok(szui.status.last_echo:find("line-height:", 1, true) ~= nil,
+   "status html sets a looser line-height")
+ok(szui.status.last_echo:find("-qt-line-height-type:2", 1, true) ~= nil,
+   "status html uses Qt fixed line-height")
+ok(szui.status.last_style:find("AlignVCenter", 1, true) ~= nil,
+   "status block is vertically centered")
+local idle_lh = szui.status_line_height_px()
+ok(idle_lh == math.floor(((3 * szui.GAUGE_HEIGHT) + (2 * szui.GAUGE_GAP)) / 4),
+   "4-line line-height matches the bar stack")
 ok(szui.combat.hidden == true, "combat still hidden when fighting is nil")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "idle panel stays compact")
 
@@ -334,7 +343,11 @@ ok(szui.status.last_echo:find("Currently fighting", 1, true) ~= nil,
    "position fighting")
 ok(szui.status.last_echo:find("Fighting a goblin (75%)", 1, true) ~= nil,
    "fighting line names opponent and percent")
+ok(szui.status.last_echo:find("line-height:" .. tostring(idle_lh) .. "px", 1, true) ~= nil,
+   "fighting keeps the same line-height")
 ok(_G.border_bottom == szui.PANEL_HEIGHT_COMBAT, "panel grows for the combat gauge")
+ok(szui.PANEL_HEIGHT_COMBAT >= (5 * idle_lh) + 28,
+   "combat height fits five spaced status lines")
 
 -- fighting toggle off
 gmcp.Char.Status.fighting = nil

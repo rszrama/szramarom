@@ -78,14 +78,8 @@ function szui.update_status()
         szui.hide_combat()
     end
 
-    local html = string.format(
-        "<font color='#eee' style='font-size: %s; font-family: %s;'>%s</font>",
-        szui.font_size_css(),
-        szui.font_family_css():gsub('"', "'"),
-        table.concat(lines, "<br>")
-    )
     if szui.status and szui.status.echo then
-        szui.status:echo(html)
+        szui.status:echo(szui.status_html(lines))
     end
 end
 

@@ -13,7 +13,8 @@ The panel shows:
   at the console size (clamped 11–16pt), or a Menlo / Monaco / Consolas /
   DejaVu Sans Mono / monospace stack at 11pt if that API is missing
 - A status box starting just after the bars, left-aligned, ending about
-  20px short of the window edge, in this format:
+  20px short of the window edge, with looser line height so the four
+  lines line up with the three bars, in this format:
 
       Guion, elf mage, neutral (-13)
       Level 60 (102507 to next level)

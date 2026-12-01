@@ -55,7 +55,7 @@ end
 function szui.status_style()
     return "background-color: #1a1a1a; color: #eee; font-weight: 400; " ..
         szui.font_css() ..
-        " padding: 4px 16px 4px 2px; qproperty-alignment: 'AlignTop | AlignLeft';"
+        " padding: 4px 16px 4px 2px; qproperty-alignment: 'AlignVCenter | AlignLeft';"
 end
 
 -- Geyser/Mudlet Label setFont and setStyleSheet can clear echoed text.
