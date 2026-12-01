@@ -1752,6 +1752,28 @@ frost can break objects, and acid can damage armor.
 High level mages may learn and cast these spells as well.
 ~
 
+0 BANK BANKS DEPOSIT WITHDRAW~
+Syntax: bank
+        bank balance
+        bank deposit <amount> gold
+        bank withdraw <amount> gold
+        bank deposit all gold
+        bank withdraw all gold
+
+You may deposit and withdraw gold at a bank.  Otho the moneychanger in
+Midgaard (a money changer's room just off Clan Road) will hold gold for you.
+
+BANK with no argument lists the bank commands.  BALANCE shows how much gold
+you have on deposit and how much you are carrying.  DEPOSIT and WITHDRAW
+move gold between your purse and the bank; you cannot deposit more than you
+are carrying, or withdraw more than your balance.  The amount must be a
+positive whole number, and you must include the word GOLD.  ALL deposits or
+withdraws every gold coin you can.
+
+Banked gold is saved with your character and does not count against the
+weight of coins you carry.
+~
+
 0 $~
 
 

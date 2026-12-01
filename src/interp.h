@@ -89,6 +89,7 @@ DECLARE_DO_FUN(	do_backstab	);
 DECLARE_DO_FUN(	do_bamfin	);
 DECLARE_DO_FUN(	do_bamfout	);
 DECLARE_DO_FUN(	do_ban			);
+DECLARE_DO_FUN(	do_bank			);
 DECLARE_DO_FUN( do_bash			);
 DECLARE_DO_FUN( do_berserk	);
 DECLARE_DO_FUN( do_board		);

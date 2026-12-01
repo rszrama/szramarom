@@ -107,6 +107,7 @@ const struct flag_type act_flags[] = {
     {"gain", bb, TRUE},
     {"update_always", cc, TRUE},
     {"changer", dd, TRUE},
+    {"banker", ee, TRUE},
     {NULL, 0, FALSE}
 };
 

@@ -2940,6 +2940,8 @@ char *act_bit_name (int act_flags)
             strcat (buf, " healer");
         if (act_flags & ACT_IS_CHANGER)
             strcat (buf, " changer");
+        if (act_flags & ACT_BANKER)
+            strcat (buf, " banker");
         if (act_flags & ACT_GAIN)
             strcat (buf, " skill_train");
         if (act_flags & ACT_UPDATE_ALWAYS)

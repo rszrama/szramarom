@@ -774,6 +774,7 @@ struct    kill_data
 #define ACT_GAIN           (bb)
 #define ACT_UPDATE_ALWAYS  (cc)
 #define ACT_IS_CHANGER     (dd)
+#define ACT_BANKER         (ee)
 
 /* damage classes */
 #define DAM_NONE            0
@@ -1726,6 +1727,7 @@ struct    pc_data
     int				fight_ohit[3];          /* {3 */
     int				fight_thit[3];          /* {4 */
     int				fight_skill[3];         /* {5 */
+    long			bank_gold;              /* gold on deposit */
 
 };
 
