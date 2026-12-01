@@ -225,6 +225,8 @@ void fwrite_char (CHAR_DATA * ch, FILE * fp)
         fprintf (fp, "Silv %ld\n", ch->silver);
     else
         fprintf (fp, "Silv %d\n", 0);
+    if (ch->pcdata != NULL && ch->pcdata->bank_gold > 0)
+        fprintf (fp, "Bank %ld\n", ch->pcdata->bank_gold);
     fprintf (fp, "Exp  %d\n", ch->exp);
     if (ch->act != 0)
         fprintf (fp, "Act  %s\n", print_flags (ch->act));
@@ -1132,6 +1134,7 @@ void fread_char (CHAR_DATA * ch, FILE * fp)
                 break;
 
             case 'B':
+                KEY ("Bank", ch->pcdata->bank_gold, fread_number (fp));
                 KEY ("Bamfin", ch->pcdata->bamfin, fread_string (fp));
                 KEY ("Bamfout", ch->pcdata->bamfout, fread_string (fp));
                 KEY ("Bin", ch->pcdata->bamfin, fread_string (fp));

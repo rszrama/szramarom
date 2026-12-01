@@ -303,6 +303,8 @@ const struct cmd_type cmd_table[] = {
 
     {"allow",		do_allow,	POS_DEAD, L2, LOG_ALWAYS, 1},
     {"ban",		do_ban,		POS_DEAD, L2, LOG_ALWAYS, 1},
+    /* After "ban" so typing "ban" does not match "bank". */
+    {"bank",		do_bank,	POS_RESTING, 0, LOG_NORMAL, 1},
     {"deny",		do_deny,	POS_DEAD, L1, LOG_ALWAYS, 1},
     {"disconnect",	do_disconnect,	POS_DEAD, L3, LOG_ALWAYS, 1},
     {"flag",		do_flag,	POS_DEAD, L4, LOG_ALWAYS, 1},
