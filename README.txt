@@ -18,3 +18,13 @@ Currently patched in:
 * Vassago's quest code with a questmaster added in the upstairs room of the
   Grunting Boar Inn in Midgaard.
 * A beefier 'prompt all' and an autotick feature to display tick notifications.
+
+Running:
+
+    cd src && make
+    cd ../area && ../src/rom 4000
+
+The optional --builder-checks flag enables boot-time builder diagnostics
+(non-reciprocal exit warnings from fix_exits, and reset "Check Levels"
+reports). These are off by default; use them in a non-production
+environment. The flag may appear before or after the port number.

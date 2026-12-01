@@ -311,6 +311,7 @@ bool god;                        /* All new chars are gods!  */
 bool merc_down;                    /* Shutdown         */
 bool wizlock;                    /* Game is wizlocked        */
 bool newlock;                    /* Game is newlocked        */
+bool fBuilderChecks;             /* Boot-time builder diagnostics */
 char str_boot_time[MAX_INPUT_LENGTH];
 time_t current_time;            /* time of this pulse */
 bool MOBtrigger = TRUE;            /* act() switch                 */
@@ -366,6 +367,7 @@ int main (int argc, char **argv)
 {
     struct timeval now_time;
     bool fCopyOver = FALSE;
+    int i;
 
     /*
      * Memory debugging if needed.
@@ -401,32 +403,44 @@ int main (int argc, char **argv)
     }
 
     /*
-     * Get the port number.
+     * Get the port number and optional flags.
+     * Accepts:  ./rom
+     *           ./rom 4000
+     *           ./rom --builder-checks
+     *           ./rom --builder-checks 4000
+     *           ./rom 4000 --builder-checks
+     * Copyover recovery remains: ./rom <port> copyover <fd>
      */
     port = 4000;
-    if (argc > 1)
+    for (i = 1; i < argc; i++)
     {
-        if (!is_number (argv[1]))
+        if (!strcmp (argv[i], "--builder-checks"))
         {
-            fprintf (stderr, "Usage: %s [port #]\n", argv[0]);
-            exit (1);
+            fBuilderChecks = TRUE;
         }
-        else if ((port = atoi (argv[1])) <= 1024)
+        else if (is_number (argv[i]))
         {
-            fprintf (stderr, "Port number must be above 1024.\n");
-            exit (1);
+            if ((port = atoi (argv[i])) <= 1024)
+            {
+                fprintf (stderr, "Port number must be above 1024.\n");
+                exit (1);
+            }
         }
-
-        /* Are we recovering from a copyover? */
-        if (argv[2] && argv[2][0])
+        else if (!strcmp (argv[i], "copyover") && argv[i + 1] != NULL)
         {
             fCopyOver = TRUE;
-            control = atoi (argv[3]);
+            control = atoi (argv[++i]);
         }
         else
-            fCopyOver = FALSE;
-
+        {
+            fprintf (stderr, "Usage: %s [port #] [--builder-checks]\n",
+                     argv[0]);
+            exit (1);
+        }
     }
+
+    if (fBuilderChecks)
+        log_string ("Builder checks enabled.");
 
     /*
      * Run the game.

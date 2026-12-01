@@ -1483,26 +1483,30 @@ void fix_exits (void)
         }
     }
 
-    for (iHash = 0; iHash < MAX_KEY_HASH; iHash++)
+    /* Reciprocal-exit warnings only; linking already happened above. */
+    if (fBuilderChecks)
     {
-        for (pRoomIndex = room_index_hash[iHash];
-             pRoomIndex != NULL; pRoomIndex = pRoomIndex->next)
+        for (iHash = 0; iHash < MAX_KEY_HASH; iHash++)
         {
-            for (door = 0; door <= 5; door++)
+            for (pRoomIndex = room_index_hash[iHash];
+                 pRoomIndex != NULL; pRoomIndex = pRoomIndex->next)
             {
-                if ((pexit = pRoomIndex->exit[door]) != NULL
-                    && (to_room = pexit->u1.to_room) != NULL
-                    && (pexit_rev = to_room->exit[rev_dir[door]]) != NULL
-                    && pexit_rev->u1.to_room != pRoomIndex
-                    && (pRoomIndex->vnum < 1200 || pRoomIndex->vnum > 1299)
-                    && !IS_SET (pexit->rs_flags, EX_ONEWAY))
+                for (door = 0; door <= 5; door++)
                 {
-                    sprintf (buf, "Fix_exits: %d:%d -> %d:%d -> %d.",
-                             pRoomIndex->vnum, door,
-                             to_room->vnum, rev_dir[door],
-                             (pexit_rev->u1.to_room == NULL)
-                             ? 0 : pexit_rev->u1.to_room->vnum);
-                    bug (buf, 0);
+                    if ((pexit = pRoomIndex->exit[door]) != NULL
+                        && (to_room = pexit->u1.to_room) != NULL
+                        && (pexit_rev = to_room->exit[rev_dir[door]]) != NULL
+                        && pexit_rev->u1.to_room != pRoomIndex
+                        && (pRoomIndex->vnum < 1200 || pRoomIndex->vnum > 1299)
+                        && !IS_SET (pexit->rs_flags, EX_ONEWAY))
+                    {
+                        sprintf (buf, "Fix_exits: %d:%d -> %d:%d -> %d.",
+                                 pRoomIndex->vnum, door,
+                                 to_room->vnum, rev_dir[door],
+                                 (pexit_rev->u1.to_room == NULL)
+                                 ? 0 : pexit_rev->u1.to_room->vnum);
+                        bug (buf, 0);
+                    }
                 }
             }
         }
@@ -1939,11 +1943,12 @@ void reset_room (ROOM_INDEX_DATA * pRoom)
                                               UMIN (number_fuzzy (level),
                                                     LEVEL_HERO - 1));
                         /* error message if it is too high */
-                        if (pObj->level > LastMob->level + 3
+                        if (fBuilderChecks
+                            && (pObj->level > LastMob->level + 3
                             || (pObj->item_type == ITEM_WEAPON
                                 && pReset->command == 'E'
                                 && pObj->level < LastMob->level - 5
-                                && pObj->level < 45)) {
+                                && pObj->level < 45))) {
                             log_f ("Check Levels:");
 							log_f ("  Object: (VNUM %5d)(Level %2d) %s",
                                      pObj->pIndexData->vnum,
