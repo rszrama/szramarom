@@ -14,13 +14,13 @@ OUT_PKG = ROOT / "SzramaRom-UI.mpackage"
 PACKAGE_NAME = "SzramaRom-UI"
 AUTHOR = "Ryan Szrama"
 TITLE = "SzramaRom Status Panel"
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 DESCRIPTION = (
     "A bottom status panel for SzramaRom. Shows HP, mana, and moves gauges "
     "plus name, level, race, class, alignment, gold, silver, TNL, position, "
     "and a fighting indicator from GMCP Char.Vitals / Char.Status / Char.Base. "
     "Sends Core.Supports.Set including Room so Mudlet's Generic Mapper keeps "
-    "receiving Room.Info. Commands: szui show, szui hide."
+    "receiving Room.Info. Commands: szui show, szui hide, szui reset."
 )
 
 # XML script order matters: core definitions first, then init, then events.
@@ -124,7 +124,7 @@ def build_xml() -> ET.ElementTree:
              "end\n")
     xml_text(alias, "command", "")
     xml_text(alias, "packageName", PACKAGE_NAME)
-    xml_text(alias, "regex", r"^szui(?:\s+(show|hide))?$")
+    xml_text(alias, "regex", r"^szui(?:\s+(show|hide|reset))?$")
 
     tree = ET.ElementTree(root)
     return tree

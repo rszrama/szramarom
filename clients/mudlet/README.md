@@ -5,9 +5,9 @@ console and the right-hand mapper free.
 
 The panel shows:
 
-- **HP** (red), **Mana** (blue), and **Moves** (green) gauges (~33% width)
-  with bold, centered `4200/4200` captions. Labels sit in a tight
-  left-aligned column at x=6px, sized to the text, in the same font
+- **HP** (red), **Mana** (blue), and **Moves** (green) gauges (~33% of the
+  window, starting at x=70px) with bold, centered `4200/4200` captions.
+  Labels sit in a left-aligned 60px column at x=6px, in the same font
 - Text uses the main console font (`getFont()` / `getFontSize("main")`)
   at the console size (clamped 11–16pt), or a Menlo / Monaco / Consolas /
   DejaVu Sans Mono / monospace stack at 11pt if that API is missing
@@ -47,10 +47,16 @@ keeps receiving room data. Do not remove `Room` from that list.
 If you install the package while already logged in, it will send
 `Core.Supports.Set` immediately and paint any GMCP tables already in memory.
 
+**Upgrading from an earlier build:** uninstall the old package first, install
+this one, then restart Mudlet (or type `szui reset`) if the layout looks
+stale — leftover Geyser objects from a previous install can keep an empty
+left margin or hide the HP/Mana/Moves labels.
+
 Commands:
 
 - `szui hide` — hide the panel and give the space back to the console
 - `szui show` — show it again
+- `szui reset` — tear down any leftover Geyser objects and rebuild the panel
 
 ## Uninstall
 

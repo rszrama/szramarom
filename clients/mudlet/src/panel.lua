@@ -40,14 +40,16 @@ function szui.panel_height()
 end
 
 function szui.gauge_style()
+    -- No padding/margin: leftover padding-left would shove the numbers right.
     return szui.font_css() ..
-        " font-weight: bold; color: #fff; qproperty-alignment: AlignCenter;"
+        " font-weight: bold; color: #ffffff; padding: 0; margin: 0; " ..
+        "padding-left: 0; qproperty-alignment: AlignCenter;"
 end
 
 function szui.name_label_style()
-    return "background-color: #1a1a1a; color: #eee; font-weight: bold; " ..
-        szui.font_css() ..
-        " padding: 0 4px 0 0; qproperty-alignment: 'AlignVCenter | AlignLeft';"
+    return "background-color: transparent; background: none; color: #ffffff; " ..
+        "font-weight: bold; " .. szui.font_css() ..
+        " padding: 0; margin: 0; qproperty-alignment: 'AlignVCenter | AlignLeft';"
 end
 
 function szui.status_style()
@@ -60,7 +62,7 @@ end
 -- Always re-echo captions after applying fonts or styles.
 function szui.name_label_html(caption)
     return string.format(
-        '<b><span style="color: #eee; font-size: %s; font-family: %s;">%s</span></b>',
+        '<b><span style="color: #ffffff; font-size: %s; font-family: %s;">%s</span></b>',
         szui.font_size_css(),
         szui.font_family_css():gsub('"', "'"),
         caption
@@ -73,7 +75,8 @@ function szui.echo_name_labels()
             return
         end
         if label.echo then
-            label:echo(szui.name_label_html(caption))
+            -- color + left alignment; extra args are ignored on older Mudlet
+            label:echo(szui.name_label_html(caption), "white", "l")
         end
         if label.show then
             label:show()
@@ -85,6 +88,25 @@ function szui.echo_name_labels()
     paint(szui.hp_label, "HP")
     paint(szui.mana_label, "Mana")
     paint(szui.moves_label, "Moves")
+end
+
+-- Keep the full-width background behind the gauges and name labels.
+function szui.raise_foreground()
+    if szui.bg and szui.bg.lower then
+        szui.bg:lower()
+    end
+    local function up(widget)
+        if widget and widget.raise then
+            widget:raise()
+        end
+    end
+    up(szui.hp)
+    up(szui.mana)
+    up(szui.moves)
+    up(szui.combat)
+    up(szui.status)
+    -- Name labels last so a 100% background label cannot cover them.
+    szui.echo_name_labels()
 end
 
 function szui.apply_fonts()
@@ -105,37 +127,37 @@ function szui.apply_fonts()
     try_set_font(szui.mana_label)
     try_set_font(szui.moves_label)
     try_set_font(szui.status)
-    if szui.hp then
-        if szui.hp.text and szui.hp.text.setStyleSheet then
-            szui.hp.text:setStyleSheet(szui.gauge_style())
+    local function style_gauge(gauge)
+        if not gauge then
+            return
         end
-        try_set_font(szui.hp.text)
-        try_set_font(szui.hp)
-    end
-    if szui.mana then
-        if szui.mana.text and szui.mana.text.setStyleSheet then
-            szui.mana.text:setStyleSheet(szui.gauge_style())
+        if gauge.text and gauge.text.setStyleSheet then
+            gauge.text:setStyleSheet(szui.gauge_style())
         end
-        try_set_font(szui.mana.text)
-        try_set_font(szui.mana)
+        try_set_font(gauge.text)
+        -- Do not setFont on the Gauge container itself; it can shift the
+        -- inner text label.
     end
-    if szui.moves then
-        if szui.moves.text and szui.moves.text.setStyleSheet then
-            szui.moves.text:setStyleSheet(szui.gauge_style())
-        end
-        try_set_font(szui.moves.text)
-        try_set_font(szui.moves)
-    end
-    if szui.combat then
-        if szui.combat.text and szui.combat.text.setStyleSheet then
-            szui.combat.text:setStyleSheet(szui.gauge_style())
-        end
-        try_set_font(szui.combat.text)
-        try_set_font(szui.combat)
-    end
-    -- Re-echo after setFont/setStyleSheet; resize from setBorderBottom
-    -- otherwise leaves the name column blank.
+    style_gauge(szui.hp)
+    style_gauge(szui.mana)
+    style_gauge(szui.moves)
+    style_gauge(szui.combat)
     szui.echo_name_labels()
+end
+
+function szui.place_gauge_text(gauge)
+    -- The caption label must fill the bar, not the parent container.
+    -- A leftover/full-width text widget makes "centered" numbers sit
+    -- halfway across the visible bar.
+    if not gauge or not gauge.text then
+        return
+    end
+    if gauge.text.move then
+        gauge.text:move(0, 0)
+    end
+    if gauge.text.resize then
+        gauge.text:resize("100%", "100%")
+    end
 end
 
 function szui.apply_layout()
@@ -151,7 +173,11 @@ function szui.apply_layout()
     if type(setBorderBottom) == "function" then
         setBorderBottom(height)
     end
+    -- Container is always anchored at the left edge of the main window.
     place(szui.box, 0, -height, "100%", height)
+    if szui.bg then
+        place(szui.bg, 0, 0, "100%", "100%")
+    end
 
     place(szui.hp_label, szui.LABEL_X, y1, szui.LABEL_WIDTH, gh)
     place(szui.mana_label, szui.LABEL_X, y2, szui.LABEL_WIDTH, gh)
@@ -160,15 +186,23 @@ function szui.apply_layout()
     place(szui.mana, szui.GAUGE_X, y2, szui.GAUGE_WIDTH, gh)
     place(szui.moves, szui.GAUGE_X, y3, szui.GAUGE_WIDTH, gh)
     place(szui.combat, szui.GAUGE_X, y4, szui.GAUGE_WIDTH, gh)
+    szui.place_gauge_text(szui.hp)
+    szui.place_gauge_text(szui.mana)
+    szui.place_gauge_text(szui.moves)
+    szui.place_gauge_text(szui.combat)
 
     local sh = height - 12
     if sh < 1 then
         sh = 1
     end
     place(szui.status, szui.STATUS_X, 6, szui.STATUS_WIDTH, sh)
+    szui.raise_foreground()
 end
 
 function szui.on_resize()
+    if not szui.box then
+        return
+    end
     szui.apply_fonts()
     szui.apply_layout()
     if szui.ready and szui.refresh then
@@ -190,28 +224,29 @@ local function paint_gauge(gauge, front, back)
         gauge.text:setStyleSheet(szui.gauge_style())
     end
     try_set_font(gauge.text)
-    try_set_font(gauge)
+    szui.place_gauge_text(gauge)
 end
 
-local function make_gauge(name, y, parent)
-    return Geyser.Gauge:new({
-        name = name,
+local function make_gauge(part, y, parent)
+    local gauge = Geyser.Gauge:new({
+        name = szui.widget_name(part),
         x = szui.GAUGE_X,
         y = y,
         width = szui.GAUGE_WIDTH,
         height = szui.GAUGE_HEIGHT,
     }, parent)
+    szui.place_gauge_text(gauge)
+    return gauge
 end
 
-local function make_name_label(name, y, caption, parent)
+local function make_name_label(part, y, caption, parent)
     local label = Geyser.Label:new({
-        name = name,
+        name = szui.widget_name(part),
         x = szui.LABEL_X,
         y = y,
         width = szui.LABEL_WIDTH,
         height = szui.GAUGE_HEIGHT,
-        fgColor = "#eeeeee",
-        color = "#1a1a1a",
+        fgColor = "white",
     }, parent)
     label.caption = caption
     if label.setStyleSheet then
@@ -219,36 +254,150 @@ local function make_name_label(name, y, caption, parent)
     end
     try_set_font(label)
     if label.echo then
-        label:echo(szui.name_label_html(caption))
+        label:echo(szui.name_label_html(caption), "white", "l")
     end
     return label
 end
 
-function szui.create()
-    if szui.box then
-        return szui.box
+-- Hide and delete any leftover SzramaRom UI from a previous install/session.
+function szui.kill_event_handlers()
+    local ids = szui.event_ids
+    szui.event_ids = {}
+    if type(ids) ~= "table" then
+        return
     end
+    local i
+    for i = 1, #ids do
+        if type(killAnonymousEventHandler) == "function" then
+            pcall(killAnonymousEventHandler, ids[i])
+        end
+    end
+end
+
+function szui.destroy()
+    szui.ready = false
+    szui.kill_event_handlers()
+
+    local names = {}
+    local function remember(widget)
+        if type(widget) ~= "table" then
+            return
+        end
+        if widget.hide then
+            pcall(function()
+                widget:hide()
+            end)
+        end
+        if type(widget.name) == "string" then
+            names[#names + 1] = widget.name
+        end
+        remember(widget.front)
+        remember(widget.back)
+        remember(widget.text)
+    end
+
+    remember(szui.hp_label)
+    remember(szui.mana_label)
+    remember(szui.moves_label)
+    remember(szui.hp)
+    remember(szui.mana)
+    remember(szui.moves)
+    remember(szui.combat)
+    remember(szui.status)
+    remember(szui.bg)
+    remember(szui.box)
+
+    local function sweep(list)
+        if type(list) ~= "table" then
+            return
+        end
+        local name, win
+        for name, win in pairs(list) do
+            if type(name) == "string" and name:find("^szui") then
+                names[#names + 1] = name
+                if type(win) == "table" and win.hide then
+                    pcall(function()
+                        win:hide()
+                    end)
+                end
+            end
+        end
+    end
+    if type(Geyser) == "table" then
+        sweep(Geyser.windowList)
+        sweep(Geyser.windows)
+        if type(Geyser.Container) == "table" then
+            sweep(Geyser.Container.windowList)
+        end
+    end
+
+    local seen = {}
+    local i
+    for i = 1, #names do
+        local name = names[i]
+        if not seen[name] then
+            seen[name] = true
+            if type(deleteLabel) == "function" then
+                pcall(deleteLabel, name)
+            end
+            if type(Geyser) == "table" and type(Geyser.windowList) == "table" then
+                Geyser.windowList[name] = nil
+            end
+            if type(Geyser) == "table" and type(Geyser.windows) == "table" then
+                Geyser.windows[name] = nil
+            end
+        end
+    end
+
+    szui.hp_label = nil
+    szui.mana_label = nil
+    szui.moves_label = nil
+    szui.hp = nil
+    szui.mana = nil
+    szui.moves = nil
+    szui.combat = nil
+    szui.status = nil
+    szui.bg = nil
+    szui.box = nil
+    szui.fighting = false
+    if type(setBorderBottom) == "function" then
+        setBorderBottom(0)
+    end
+end
+
+function szui.create()
     if type(Geyser) ~= "table" then
         return nil
     end
+    if szui.box then
+        return szui.box
+    end
 
+    szui.generation = (szui.generation or 0) + 1
     szui.fighting = false
     szui.visible = true
-    szui.apply_fonts()
+    szui.read_console_font()
     if type(setBorderBottom) == "function" then
         setBorderBottom(szui.PANEL_HEIGHT)
     end
 
     szui.box = Geyser.Container:new({
-        name = "szui.box",
+        name = szui.widget_name("box"),
         x = 0,
         y = -szui.PANEL_HEIGHT,
         width = "100%",
         height = szui.PANEL_HEIGHT,
     })
+    if szui.box.setStyleSheet then
+        szui.box:setStyleSheet(
+            "background-color: #1a1a1a; border-top: 1px solid #444;"
+        )
+    end
 
+    -- Background first (behind everything). It is lowered again after layout
+    -- because a container resize can restack a 100% child on top.
     szui.bg = Geyser.Label:new({
-        name = "szui.bg",
+        name = szui.widget_name("bg"),
         x = 0,
         y = 0,
         width = "100%",
@@ -260,6 +409,9 @@ function szui.create()
     if szui.bg.echo then
         szui.bg:echo("")
     end
+    if szui.bg.lower then
+        szui.bg:lower()
+    end
 
     local gh = szui.GAUGE_HEIGHT
     local gap = szui.GAUGE_GAP
@@ -268,19 +420,19 @@ function szui.create()
     local y2 = top + gh + gap
     local y3 = top + (2 * (gh + gap))
 
-    szui.hp_label = make_name_label("szui.hp_label", y1, "HP", szui.box)
-    szui.mana_label = make_name_label("szui.mana_label", y2, "Mana", szui.box)
-    szui.moves_label = make_name_label("szui.moves_label", y3, "Moves", szui.box)
+    szui.hp_label = make_name_label("hp_label", y1, "HP", szui.box)
+    szui.mana_label = make_name_label("mana_label", y2, "Mana", szui.box)
+    szui.moves_label = make_name_label("moves_label", y3, "Moves", szui.box)
 
-    szui.hp = make_gauge("szui.hp", y1, szui.box)
-    szui.mana = make_gauge("szui.mana", y2, szui.box)
-    szui.moves = make_gauge("szui.moves", y3, szui.box)
+    szui.hp = make_gauge("hp", y1, szui.box)
+    szui.mana = make_gauge("mana", y2, szui.box)
+    szui.moves = make_gauge("moves", y3, szui.box)
     paint_gauge(szui.hp, "#c62828", "#4a1515")
     paint_gauge(szui.mana, "#1565c0", "#0d2f5a")
     paint_gauge(szui.moves, "#9ccc65", "#3d4c1f")
 
     szui.status = Geyser.Label:new({
-        name = "szui.status",
+        name = szui.widget_name("status"),
         x = szui.STATUS_X,
         y = 6,
         width = szui.STATUS_WIDTH,
@@ -293,10 +445,8 @@ function szui.create()
     end
     try_set_font(szui.status)
 
-    -- Combat gauge sits under the three bars and lines up with them.
-    -- The panel grows to PANEL_HEIGHT_COMBAT when it is shown.
     szui.combat = Geyser.Gauge:new({
-        name = "szui.combat",
+        name = szui.widget_name("combat"),
         x = szui.GAUGE_X,
         y = szui.COMBAT_Y,
         width = szui.GAUGE_WIDTH,
@@ -306,6 +456,7 @@ function szui.create()
 
     szui.ready = true
     szui.hide_combat()
+    szui.apply_fonts()
     szui.apply_layout()
     szui.set_gauge(szui.hp, 0, 0)
     szui.set_gauge(szui.mana, 0, 0)
@@ -332,16 +483,18 @@ function szui.set_gauge(gauge, current, maximum, kind)
     else
         caption = string.format("%d/%d", current, maximum)
     end
-    gauge:setValue(
-        current,
-        denom,
-        string.format(
-            "<center><b><span style=\"font-size: %s; font-family: %s;\">%s</span></b></center>",
-            szui.font_size_css(),
-            szui.font_family_css():gsub('"', "'"),
-            caption
-        )
-    )
+    -- Plain caption (no <center> wrapper). Centering comes from the
+    -- text widget being 100% of the bar plus echo(..., nil, "c").
+    gauge:setValue(current, denom, caption)
+    szui.place_gauge_text(gauge)
+    if gauge.text then
+        if gauge.text.setStyleSheet then
+            gauge.text:setStyleSheet(szui.gauge_style())
+        end
+        if gauge.text.echo then
+            gauge.text:echo(caption, "white", "c")
+        end
+    end
 end
 
 function szui.hide_combat()
@@ -395,5 +548,13 @@ function szui.hide()
     end
     if type(setBorderBottom) == "function" then
         setBorderBottom(0)
+    end
+end
+
+function szui.reset()
+    szui.destroy()
+    szui.create()
+    if szui.refresh then
+        szui.refresh()
     end
 end

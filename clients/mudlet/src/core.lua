@@ -2,16 +2,18 @@
 -- Lua 5.1 compatible (Mudlet's interpreter).
 
 szui = szui or {}
-szui.VERSION = "1.0.3"
+szui.VERSION = "1.0.4"
 szui.SUPPORTS = 'Core.Supports.Set ["Char 1", "Char.Vitals 1", "Char.Status 1", "Room 1"]'
 szui.FONT_FALLBACK = 'Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace'
 szui.FONT_SIZE_FALLBACK = 11
 szui.FONT_SIZE_MIN = 11
 szui.FONT_SIZE_MAX = 16
 szui.LABEL_X = 6
-szui.LABEL_GAP = 6
-szui.STATUS_GAP = 8
-szui.GAUGE_WIDTH = "33%"
+szui.LABEL_WIDTH = 60
+szui.GAUGE_X = 70
+szui.STATUS_GAP = 12
+szui.generation = szui.generation or 0
+szui.event_ids = szui.event_ids or {}
 
 function szui.num(value, default)
     if type(value) == "number" then
@@ -83,6 +85,23 @@ function szui.call_ui(fn, ...)
         return result
     end
     return nil
+end
+
+function szui.window_width()
+    local w = szui.call_ui(getMainWindowSize)
+    if type(w) ~= "number" or w < 200 then
+        return 1024
+    end
+    return w
+end
+
+function szui.widget_name(part)
+    return string.format(
+        "szui_%s_%d_%s",
+        (szui.VERSION or "0"):gsub("%.", ""),
+        szui.generation or 1,
+        part
+    )
 end
 
 function szui.read_console_font()
@@ -158,32 +177,24 @@ function szui.update_metrics()
     szui.COMBAT_Y = szui.PANEL_PAD_TOP + (3 * gh) + (3 * szui.GAUGE_GAP)
     szui.PANEL_HEIGHT_COMBAT = szui.COMBAT_Y + gh + szui.PANEL_PAD_BOTTOM
 
-    -- Tight left column sized to ~6 monospace characters, then the bars.
+    -- Explicit pixel geometry from a container anchored at x=0.
+    -- Labels 6+60, bars at 70 and ~33% of the window, status after +12px.
     szui.LABEL_X = 6
-    local lw = (pt * 5) + 8
-    if lw < 52 then
-        lw = 52
+    szui.LABEL_WIDTH = 60
+    szui.GAUGE_X = 70
+    szui.STATUS_GAP = 12
+    local mw = szui.window_width()
+    local gw = math.floor(mw * 0.33)
+    if gw < 120 then
+        gw = 120
     end
-    if lw > 80 then
-        lw = 80
+    szui.GAUGE_WIDTH = gw
+    szui.STATUS_X = szui.GAUGE_X + gw + szui.STATUS_GAP
+    local sw = mw - szui.STATUS_X - 8
+    if sw < 100 then
+        sw = 100
     end
-    szui.LABEL_WIDTH = lw
-    szui.LABEL_GAP = 6
-    szui.GAUGE_X = szui.LABEL_X + szui.LABEL_WIDTH + szui.LABEL_GAP
-    szui.GAUGE_WIDTH = "33%"
-    szui.STATUS_GAP = 8
-    szui.STATUS_X = string.format(
-        "%dpx + %s + %dpx",
-        szui.GAUGE_X,
-        szui.GAUGE_WIDTH,
-        szui.STATUS_GAP
-    )
-    szui.STATUS_WIDTH = string.format(
-        "100%% - %dpx - %s - %dpx",
-        szui.GAUGE_X,
-        szui.GAUGE_WIDTH,
-        szui.STATUS_GAP + 8
-    )
+    szui.STATUS_WIDTH = sw
 end
 
 szui.read_console_font()

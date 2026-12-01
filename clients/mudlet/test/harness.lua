@@ -53,25 +53,59 @@ function tempTimer()
     return 1
 end
 
+_G.widget_seq = 0
+_G.raise_seq = 0
+_G.lower_seq = 0
+_G.deleted_labels = {}
+_G.killed_events = {}
+
+function deleteLabel(name)
+    table.insert(_G.deleted_labels, name)
+    if Geyser and Geyser.windowList then
+        Geyser.windowList[name] = nil
+    end
+end
+
+function killAnonymousEventHandler(id)
+    table.insert(_G.killed_events, id)
+end
+
 local function widget(kind, spec)
     local w = {}
+    _G.widget_seq = _G.widget_seq + 1
     w.kind = kind
     w.name = spec.name
     w.x = spec.x
     w.y = spec.y
     w.width = spec.width
     w.height = spec.height
+    w.created_at = _G.widget_seq
     w.hidden = false
     w.last_echo = nil
+    w.last_echo_color = nil
+    w.last_echo_align = nil
     w.last_value = nil
     w.last_max = nil
     w.last_text = nil
     w.last_font = nil
     w.last_font_size = nil
     w.last_style = nil
-    w.front = { setStyleSheet = function() end }
-    w.back = { setStyleSheet = function() end }
+    w.last_raise_seq = nil
+    w.last_lower_seq = nil
+    w.front = { name = (spec.name or "w") .. "_front", setStyleSheet = function() end }
+    w.back = { name = (spec.name or "w") .. "_back", setStyleSheet = function() end }
     w.text = {
+        name = (spec.name or "w") .. "_text",
+        x = 0,
+        y = 0,
+        width = "100%",
+        height = "100%",
+        last_echo = nil,
+        last_echo_color = nil,
+        last_echo_align = nil,
+        last_style = nil,
+        last_font = nil,
+        last_font_size = nil,
         setStyleSheet = function(self, css)
             self.last_style = css
         end,
@@ -80,6 +114,19 @@ local function widget(kind, spec)
         end,
         setFontSize = function(self, size)
             self.last_font_size = size
+        end,
+        echo = function(self, text, color, align)
+            self.last_echo = text
+            self.last_echo_color = color
+            self.last_echo_align = align
+        end,
+        move = function(self, x, y)
+            self.x = x
+            self.y = y
+        end,
+        resize = function(self, width, height)
+            self.width = width
+            self.height = height
         end,
     }
     function w:setStyleSheet(css)
@@ -93,8 +140,10 @@ local function widget(kind, spec)
     function w:setFontSize(size)
         self.last_font_size = size
     end
-    function w:echo(text)
+    function w:echo(text, color, align)
         self.last_echo = text
+        self.last_echo_color = color
+        self.last_echo_align = align
     end
     function w:setValue(cur, maxv, text)
         self.last_value = cur
@@ -115,19 +164,34 @@ local function widget(kind, spec)
         self.width = width
         self.height = height
     end
+    function w:raise()
+        _G.raise_seq = _G.raise_seq + 1
+        self.last_raise_seq = _G.raise_seq
+    end
+    function w:lower()
+        _G.lower_seq = _G.lower_seq + 1
+        self.last_lower_seq = _G.lower_seq
+    end
     return w
 end
 
-Geyser = { Container = {}, Gauge = {}, Label = {} }
+Geyser = { Container = {}, Gauge = {}, Label = {}, windowList = {}, windows = {} }
+
+local function register(w)
+    if w and w.name then
+        Geyser.windowList[w.name] = w
+    end
+    return w
+end
 
 function Geyser.Container:new(spec)
-    return widget("container", spec)
+    return register(widget("container", spec))
 end
 function Geyser.Gauge:new(spec)
-    return widget("gauge", spec)
+    return register(widget("gauge", spec))
 end
 function Geyser.Label:new(spec)
-    return widget("label", spec)
+    return register(widget("label", spec))
 end
 
 -- ---- load sources -------------------------------------------------------
@@ -140,7 +204,7 @@ dofile(src_dir .. "alias.lua")
 dofile(src_dir .. "init.lua")
 
 ok(szui ~= nil, "szui namespace exists")
-ok(szui.VERSION == "1.0.3", "version set")
+ok(szui.VERSION == "1.0.4", "version set")
 
 -- font helpers: getFont / getFontSize are absent here, so use the fallback
 ok(szui.font_name == nil, "nil getFont uses no named family")
@@ -149,13 +213,12 @@ ok(szui.font_family_css():find("Menlo", 1, true) ~= nil, "fallback includes Menl
 ok(szui.font_family_css():find("DejaVu Sans Mono", 1, true) ~= nil,
    "fallback includes DejaVu Sans Mono")
 ok(szui.font_size_css() == "11pt", "fallback css is 11pt")
-ok(szui.GAUGE_WIDTH == "33%", "gauges are 33% wide")
 ok(szui.LABEL_X == 6, "labels start at 6px")
-ok(type(szui.LABEL_WIDTH) == "number" and szui.LABEL_WIDTH >= 52
-   and szui.LABEL_WIDTH <= 80, "label width is a tight pixel column")
-ok(szui.GAUGE_X == szui.LABEL_X + szui.LABEL_WIDTH + szui.LABEL_GAP,
-   "bars start just after the label column")
-ok(szui.STATUS_X:find("33%", 1, true) ~= nil, "status box starts after the bars")
+ok(szui.LABEL_WIDTH == 60, "label column is 60px")
+ok(szui.GAUGE_X == 70, "bars start at 70px")
+ok(szui.GAUGE_WIDTH == math.floor(1024 * 0.33), "gauges are 33% of the window in px")
+ok(szui.STATUS_GAP == 12, "status gap is 12px")
+ok(szui.STATUS_X == 70 + szui.GAUGE_WIDTH + 12, "status box starts after the bars")
 
 -- helpers are nil-safe
 ok(szui.num(nil) == 0, "num(nil) -> 0")
@@ -182,14 +245,31 @@ ok(szui.hp.last_text:find("HP 0/0", 1, true) == nil, "empty vitals omit HP prefi
 ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil, "HP label sits beside the bar")
 ok(szui.mana_label.last_echo:find("Mana", 1, true) ~= nil, "Mana label sits beside the bar")
 ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil, "Moves label sits beside the bar")
-ok(szui.hp.width == "33%", "hp gauge width is 33%")
+ok(szui.box.x == 0, "container is anchored at x=0")
+ok(szui.hp.width == szui.GAUGE_WIDTH, "hp gauge width is 33% in px")
 ok(szui.hp_label.x == 6, "HP label is at x=6")
-ok(szui.hp_label.width == szui.LABEL_WIDTH, "HP label uses the tight pixel width")
-ok(szui.hp.x == szui.GAUGE_X, "hp bar sits just after the labels")
-ok(tostring(szui.status.x):find("33%", 1, true) ~= nil,
-   "status x is just after the bars")
+ok(szui.hp_label.width == 60, "HP label is 60px wide")
+ok(szui.hp.x == 70, "hp bar sits at x=70")
+ok(szui.status.x == szui.STATUS_X, "status x is just after the bars")
 ok(szui.hp_label.last_style:find("AlignLeft", 1, true) ~= nil,
    "name labels are left-aligned")
+ok(szui.hp_label.last_style:find("transparent", 1, true) ~= nil,
+   "name labels have a transparent background")
+ok(szui.hp_label.last_echo_align == "l", "name labels echo with left align")
+ok(szui.hp.text.last_echo_align == "c", "gauge text echoes with center align")
+ok(szui.hp.text.x == 0 and szui.hp.text.width == "100%",
+   "gauge text fills the bar, not the parent")
+ok(szui.hp_label.last_style:find("#ffffff", 1, true) ~= nil
+   or szui.hp_label.last_echo:find("#ffffff", 1, true) ~= nil,
+   "name labels use explicit white text")
+ok(szui.bg.created_at < szui.hp_label.created_at,
+   "background label is created before the name labels")
+ok(szui.hp_label.last_raise_seq ~= nil
+   and szui.bg.last_lower_seq ~= nil
+   and szui.hp_label.last_raise_seq > 0,
+   "name labels are raised over the background")
+ok(szui.box.name:find("szui_104_", 1, true) ~= nil, "widgets use unique versioned names")
+ok(szui.hp_label.name ~= "szui.hp_label", "name labels do not reuse old dotted names")
 ok(szui.status.last_echo:find("Unknown", 1, true) ~= nil
    or szui.status.last_echo:find("Waiting", 1, true) ~= nil
    or szui.status.last_echo:find("--", 1, true) ~= nil,
@@ -292,6 +372,47 @@ ok(szui.visible == false, "alias hide")
 szui.on_alias("show")
 ok(szui.visible == true, "alias show")
 
+-- Teardown: leftover Geyser objects and stored event handler IDs
+local old_box_name = szui.box.name
+local leftover = { name = "szui.old_hp", hidden = false }
+function leftover:hide()
+    self.hidden = true
+end
+Geyser.windowList["szui.old_hp"] = leftover
+szui.event_ids = { 99 }
+_G.deleted_labels = {}
+_G.killed_events = {}
+szui.destroy()
+ok(szui.box == nil, "destroy clears the container")
+ok(leftover.hidden == true, "destroy hides leftover Geyser windows")
+local deleted_old = false
+for i = 1, #_G.deleted_labels do
+    if _G.deleted_labels[i] == "szui.old_hp" or _G.deleted_labels[i] == old_box_name then
+        deleted_old = true
+    end
+end
+ok(deleted_old, "destroy deletes leftover and current labels")
+ok(Geyser.windowList["szui.old_hp"] == nil, "destroy unregisters leftover windowList entries")
+ok(_G.killed_events[1] == 99, "destroy kills stored anonymous event handlers")
+ok(#szui.event_ids == 0, "destroy clears stored event ids")
+ok(_G.border_bottom == 0, "destroy resets the bottom border")
+
+szui.create()
+ok(szui.box ~= nil, "create works after destroy")
+ok(szui.box.name ~= old_box_name, "rebuild uses a new unique name")
+ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil,
+   "labels are echoed on a fresh create")
+
+szui.on_alias("reset")
+ok(szui.box ~= nil, "alias reset rebuilds the panel")
+ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil,
+   "reset leaves HP visible")
+ok(szui.mana_label.last_echo:find("Mana", 1, true) ~= nil,
+   "reset leaves Mana visible")
+ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil,
+   "reset leaves Moves visible")
+ok(szui.hp.x == 70, "reset keeps bars at x=70")
+
 -- Console font: getFont / getFontSize("main"), including a nil fallback
 function getFont(win)
     if _G.fake_font == false then
@@ -319,7 +440,8 @@ ok(szui.status.last_style:find("14pt", 1, true) ~= nil, "status stylesheet is 14
 ok(szui.hp_label.last_style:find("14pt", 1, true) ~= nil, "name labels are 14pt")
 ok(szui.hp_label.last_font == "Bitstream Vera Sans Mono", "setFont on the HP label")
 ok(szui.hp_label.last_font_size == 14, "setFontSize on the HP label")
-ok(szui.hp.last_text:find("14pt", 1, true) ~= nil, "gauge html is 14pt")
+ok(szui.hp.text.last_style:find("14pt", 1, true) ~= nil, "gauge text stylesheet is 14pt")
+ok(szui.hp.text.last_echo_align == "c", "gauge numbers stay center-aligned after resize")
 ok(szui.status.last_echo:find("14pt", 1, true) ~= nil, "status html is 14pt")
 ok(szui.GAUGE_HEIGHT == 28, "gauge height follows the font")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "border follows the new idle height")
