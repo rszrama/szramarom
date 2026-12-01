@@ -1210,26 +1210,43 @@ void load_rooms (FILE * fp)
                 pexit->u1.vnum = fread_number (fp);
                 pexit->orig_door = door;    /* OLC */
 
-                switch (locks)
+                /* Lock values 8-12 are the old 0-4 door type plus EX_ONEWAY.
+                 * Re-apply ONEWAY after the switch, which assigns the
+                 * door flags rather than or-ing them in.
+                 */
                 {
-                    case 1:
-                        pexit->exit_info = EX_ISDOOR;
-                        pexit->rs_flags = EX_ISDOOR;
-                        break;
-                    case 2:
-                        pexit->exit_info = EX_ISDOOR | EX_PICKPROOF;
-                        pexit->rs_flags = EX_ISDOOR | EX_PICKPROOF;
-                        break;
-                    case 3:
-                        pexit->exit_info = EX_ISDOOR | EX_NOPASS;
-                        pexit->rs_flags = EX_ISDOOR | EX_NOPASS;
-                        break;
-                    case 4:
-                        pexit->exit_info =
-                            EX_ISDOOR | EX_NOPASS | EX_PICKPROOF;
-                        pexit->rs_flags =
-                            EX_ISDOOR | EX_NOPASS | EX_PICKPROOF;
-                        break;
+                    int oneway = (locks & 8) ? 1 : 0;
+
+                    if (oneway)
+                        locks &= ~8;
+
+                    switch (locks)
+                    {
+                        case 1:
+                            pexit->exit_info = EX_ISDOOR;
+                            pexit->rs_flags = EX_ISDOOR;
+                            break;
+                        case 2:
+                            pexit->exit_info = EX_ISDOOR | EX_PICKPROOF;
+                            pexit->rs_flags = EX_ISDOOR | EX_PICKPROOF;
+                            break;
+                        case 3:
+                            pexit->exit_info = EX_ISDOOR | EX_NOPASS;
+                            pexit->rs_flags = EX_ISDOOR | EX_NOPASS;
+                            break;
+                        case 4:
+                            pexit->exit_info =
+                                EX_ISDOOR | EX_NOPASS | EX_PICKPROOF;
+                            pexit->rs_flags =
+                                EX_ISDOOR | EX_NOPASS | EX_PICKPROOF;
+                            break;
+                    }
+
+                    if (oneway)
+                    {
+                        SET_BIT (pexit->exit_info, EX_ONEWAY);
+                        SET_BIT (pexit->rs_flags, EX_ONEWAY);
+                    }
                 }
 
                 pRoomIndex->exit[door] = pexit;
@@ -1477,7 +1494,8 @@ void fix_exits (void)
                     && (to_room = pexit->u1.to_room) != NULL
                     && (pexit_rev = to_room->exit[rev_dir[door]]) != NULL
                     && pexit_rev->u1.to_room != pRoomIndex
-                    && (pRoomIndex->vnum < 1200 || pRoomIndex->vnum > 1299))
+                    && (pRoomIndex->vnum < 1200 || pRoomIndex->vnum > 1299)
+                    && !IS_SET (pexit->rs_flags, EX_ONEWAY))
                 {
                     sprintf (buf, "Fix_exits: %d:%d -> %d:%d -> %d.",
                              pRoomIndex->vnum, door,

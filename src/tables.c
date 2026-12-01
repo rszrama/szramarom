@@ -352,6 +352,7 @@ const struct flag_type exit_flags[] = {
     {"infuriating", EX_INFURIATING, TRUE},
     {"noclose", EX_NOCLOSE, TRUE},
     {"nolock", EX_NOLOCK, TRUE},
+    {"oneway", EX_ONEWAY, TRUE},
     {NULL, 0, 0}
 };
 
