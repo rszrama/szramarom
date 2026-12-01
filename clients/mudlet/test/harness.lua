@@ -1,0 +1,227 @@
+-- Minimal stub harness: mock Geyser/gmcp and exercise the SzramaRom UI handlers.
+-- Run from clients/mudlet: lua test/harness.lua  (or lua5.4 / a local lua).
+
+local src_dir
+do
+    local info = debug.getinfo(1, "S")
+    local here = info and info.source or ""
+    here = here:gsub("^@", "")
+    if here:find("/") then
+        src_dir = here:gsub("[^/]+$", "") .. "../src/"
+    else
+        src_dir = "src/"
+    end
+end
+
+local failures = 0
+local function fail(msg)
+    failures = failures + 1
+    io.stderr:write("FAIL: " .. msg .. "\n")
+end
+
+local function ok(cond, msg)
+    if not cond then
+        fail(msg)
+    else
+        print("ok  " .. msg)
+    end
+end
+
+-- ---- mocks --------------------------------------------------------------
+
+gmcp = {}
+_G.sent_gmcp = {}
+_G.border_bottom = nil
+
+function sendGMCP(payload)
+    table.insert(_G.sent_gmcp, payload)
+end
+
+function setBorderBottom(px)
+    _G.border_bottom = px
+end
+
+function getMainWindowSize()
+    return 1024, 768
+end
+
+function echo(text)
+    -- no-op in the harness
+end
+
+function tempTimer()
+    return 1
+end
+
+local function widget(kind, spec)
+    local w = {}
+    w.kind = kind
+    w.name = spec.name
+    w.hidden = false
+    w.last_echo = nil
+    w.last_value = nil
+    w.last_max = nil
+    w.last_text = nil
+    w.front = { setStyleSheet = function() end }
+    w.back = { setStyleSheet = function() end }
+    function w:setStyleSheet() end
+    function w:echo(text)
+        self.last_echo = text
+    end
+    function w:setValue(cur, maxv, text)
+        self.last_value = cur
+        self.last_max = maxv
+        self.last_text = text
+    end
+    function w:show()
+        self.hidden = false
+    end
+    function w:hide()
+        self.hidden = true
+    end
+    function w:move() end
+    function w:resize() end
+    return w
+end
+
+Geyser = { Container = {}, Gauge = {}, Label = {} }
+
+function Geyser.Container:new(spec)
+    return widget("container", spec)
+end
+function Geyser.Gauge:new(spec)
+    return widget("gauge", spec)
+end
+function Geyser.Label:new(spec)
+    return widget("label", spec)
+end
+
+-- ---- load sources -------------------------------------------------------
+
+dofile(src_dir .. "core.lua")
+dofile(src_dir .. "panel.lua")
+dofile(src_dir .. "handlers.lua")
+dofile(src_dir .. "connect.lua")
+dofile(src_dir .. "alias.lua")
+dofile(src_dir .. "init.lua")
+
+ok(szui ~= nil, "szui namespace exists")
+ok(szui.VERSION == "1.0.0", "version set")
+
+-- helpers are nil-safe
+ok(szui.num(nil) == 0, "num(nil) -> 0")
+ok(szui.num("12") == 12, "num('12') -> 12")
+ok(szui.num("x", 7) == 7, "num('x', 7) -> 7")
+ok(szui.str(nil) == "--", "str(nil) -> --")
+ok(szui.str(3) == "3", "str(3) -> '3'")
+ok(szui.get(nil, "Char") == nil, "get(nil) is nil")
+ok(szui.get({Char = {Vitals = {hp = 4}}}, "Char", "Vitals", "hp") == 4,
+   "get() walks tables")
+ok(szui.get({Char = {}}, "Char", "Vitals", "hp") == nil,
+   "get() stops on missing child")
+ok(szui.align_text(500):find("good", 1, true) ~= nil, "alignment good")
+ok(szui.align_text(-400):find("evil", 1, true) ~= nil, "alignment evil")
+ok(szui.align_text(0):find("neutral", 1, true) ~= nil, "alignment neutral")
+
+-- init with no gmcp tables yet
+gmcp = {}
+szui.init()
+ok(szui.ready == true, "init creates the panel")
+ok(_G.border_bottom == szui.PANEL_HEIGHT, "bottom border reserved")
+ok(szui.hp.last_text:find("0/0", 1, true) ~= nil, "empty vitals render 0/0")
+ok(szui.status.last_echo:find("Unknown", 1, true) ~= nil
+   or szui.status.last_echo:find("Waiting", 1, true) ~= nil
+   or szui.status.last_echo:find("--", 1, true) ~= nil,
+   "status is safe with empty gmcp")
+ok(szui.combat.hidden == true, "combat hidden when not fighting")
+ok(_G.sent_gmcp[1] == szui.SUPPORTS, "init handshake sends Supports.Set")
+ok(_G.sent_gmcp[1]:find("Room 1", 1, true) ~= nil,
+   "Supports.Set includes Room 1 for the generic mapper")
+
+-- populate vitals (including a missing field)
+gmcp = {
+    Char = {
+        Vitals = { hp = 20, maxhp = 40, mana = 8, maxmana = 10 },
+    }
+}
+szui.update_vitals()
+ok(szui.hp.last_value == 20 and szui.hp.last_max == 40, "hp 20/40")
+ok(szui.hp.last_text:find("20/40", 1, true) ~= nil, "hp text 20/40")
+ok(szui.mana.last_value == 8 and szui.mana.last_max == 10, "mana 8/10")
+ok(szui.moves.last_value == 0, "missing moves treated as 0")
+ok(szui.moves.last_text:find("0/0", 1, true) ~= nil, "missing moves text 0/0")
+
+-- status, not fighting (fighting = nil)
+gmcp.Char.Base = {
+    name = "Leakfix", class = "warrior", race = "human",
+    gender = "male", level = 60,
+}
+gmcp.Char.Status = {
+    name = "Leakfix", level = 60, class = "warrior", race = "human",
+    alignment = 0, gold = 10, silver = 181, exp = 1000, tnl = 500,
+    position = "standing", fighting = nil,
+}
+szui.update_status()
+ok(szui.status.last_echo:find("Leakfix", 1, true) ~= nil, "status shows name")
+ok(szui.status.last_echo:find("Level 60 human warrior", 1, true) ~= nil,
+   "status shows level/race/class")
+ok(szui.status.last_echo:find("Gold 10", 1, true) ~= nil, "status shows gold")
+ok(szui.status.last_echo:find("TNL 500", 1, true) ~= nil, "status shows TNL")
+ok(szui.status.last_echo:find("standing", 1, true) ~= nil, "status shows position")
+ok(szui.combat.hidden == true, "combat still hidden when fighting is nil")
+
+-- fighting toggle on
+gmcp.Char.Status.fighting = { name = "a goblin", hp = 75 }
+gmcp.Char.Status.position = "fighting"
+szui.update_status()
+ok(szui.combat.hidden == false, "combat shown when fighting")
+ok(szui.combat_label.hidden == false, "combat label shown")
+ok(szui.combat_label.last_echo:find("a goblin", 1, true) ~= nil,
+   "combat label has opponent name")
+ok(szui.combat.last_value == 75 and szui.combat.last_max == 100,
+   "combat gauge is health percent")
+ok(szui.status.last_echo:find("fighting", 1, true) ~= nil, "position fighting")
+
+-- fighting toggle off
+gmcp.Char.Status.fighting = nil
+gmcp.Char.Status.position = "standing"
+szui.update_status()
+ok(szui.combat.hidden == true, "combat hidden again when fight ends")
+
+-- Base-only update (Status missing some fields)
+gmcp.Char.Status = {}
+szui.update_base()
+ok(szui.status.last_echo:find("Leakfix", 1, true) ~= nil,
+   "base name used when status is empty")
+ok(szui.status.last_echo:find("Level 60", 1, true) ~= nil,
+   "base level used when status is empty")
+
+-- handshake + connect event
+_G.sent_gmcp = {}
+szui.on_connect("sysConnectionEvent")
+ok(_G.sent_gmcp[1] == szui.SUPPORTS, "sysConnectionEvent sends Supports.Set")
+
+_G.sent_gmcp = {}
+szui.on_connect("sysProtocolEnabled", "MSDP")
+ok(#_G.sent_gmcp == 0, "non-GMCP protocol is ignored")
+szui.on_connect("sysProtocolEnabled", "GMCP")
+ok(_G.sent_gmcp[1] == szui.SUPPORTS, "sysProtocolEnabled GMCP sends Supports.Set")
+
+-- show / hide
+szui.hide()
+ok(_G.border_bottom == 0, "hide clears the bottom border")
+ok(szui.box.hidden == true, "hide hides the container")
+szui.show()
+ok(_G.border_bottom == szui.PANEL_HEIGHT, "show restores the border")
+ok(szui.box.hidden == false, "show shows the container")
+
+szui.on_alias("hide")
+ok(szui.visible == false, "alias hide")
+szui.on_alias("show")
+ok(szui.visible == true, "alias show")
+
+if failures > 0 then
+    io.stderr:write(string.format("%d assertion(s) failed\n", failures))
+    os.exit(1)
+end
+print("All harness checks passed.")

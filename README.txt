@@ -31,4 +31,5 @@ environment. The flag may appear before or after the port number.
 
 The server speaks MCCP v2 (see -- or just connect with Mudlet) and GMCP
 for client panels and the automapper.  Packages, message format, and
-Mudlet mapper setup are in doc/gmcp.txt.
+Mudlet mapper setup are in doc/gmcp.txt.  A ready-to-install Mudlet
+status panel is in clients/mudlet/ (see the README there).

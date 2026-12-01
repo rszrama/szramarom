@@ -97,3 +97,17 @@ IAC WONT GMCP before exec and IAC WILL GMCP after recovery.  The
 client is expected to send DO, Core.Hello, and Core.Supports.Set
 again; the server then re-sends Char.Base, Char.Status, Char.Vitals,
 and Room.Info.
+
+Mudlet status panel
+-------------------
+
+A Geyser status panel package lives in clients/mudlet/.  Install
+SzramaRom-UI.mpackage with Package Manager (see clients/mudlet/README.md).
+On connect the package sends:
+
+    Core.Supports.Set ["Char 1", "Char.Vitals 1", "Char.Status 1", "Room 1"]
+
+"Char 1" is enough to enable Char.Vitals, Char.Status, and Char.Base
+(parent-prefix matching).  "Room 1" is included so Mudlet's Generic Mapper
+continues to receive Room.Info; a Set replaces the previous support list,
+so Room must stay in that advertisement.
