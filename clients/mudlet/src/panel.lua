@@ -88,6 +88,22 @@ function szui.echo_name_labels()
     paint(szui.hp_label, "HP")
     paint(szui.mana_label, "Mana")
     paint(szui.moves_label, "Moves")
+    -- Enemy is shown only with the combat gauge.
+    if szui.enemy_label then
+        if szui.enemy_label.echo then
+            szui.enemy_label:echo(szui.name_label_html("Enemy"), "white", "l")
+        end
+        if szui.fighting then
+            if szui.enemy_label.show then
+                szui.enemy_label:show()
+            end
+        elseif szui.enemy_label.hide then
+            szui.enemy_label:hide()
+        end
+        if szui.enemy_label.raise then
+            szui.enemy_label:raise()
+        end
+    end
 end
 
 -- Keep the full-width background behind the gauges and name labels.
@@ -125,6 +141,9 @@ function szui.apply_fonts()
     if szui.moves_label and szui.moves_label.setStyleSheet then
         szui.moves_label:setStyleSheet(szui.name_label_style())
     end
+    if szui.enemy_label and szui.enemy_label.setStyleSheet then
+        szui.enemy_label:setStyleSheet(szui.name_label_style())
+    end
     if type(szui.status_line) == "table" then
         local i
         for i = 1, 5 do
@@ -138,6 +157,7 @@ function szui.apply_fonts()
     try_set_font(szui.hp_label)
     try_set_font(szui.mana_label)
     try_set_font(szui.moves_label)
+    try_set_font(szui.enemy_label)
     local function style_gauge(gauge)
         if not gauge then
             return
@@ -193,6 +213,7 @@ function szui.apply_layout()
     place(szui.hp_label, szui.LABEL_X, y1, szui.LABEL_WIDTH, gh)
     place(szui.mana_label, szui.LABEL_X, y2, szui.LABEL_WIDTH, gh)
     place(szui.moves_label, szui.LABEL_X, y3, szui.LABEL_WIDTH, gh)
+    place(szui.enemy_label, szui.LABEL_X, y4, szui.LABEL_WIDTH, gh)
     place(szui.hp, szui.GAUGE_X, y1, szui.GAUGE_WIDTH, gh)
     place(szui.mana, szui.GAUGE_X, y2, szui.GAUGE_WIDTH, gh)
     place(szui.moves, szui.GAUGE_X, y3, szui.GAUGE_WIDTH, gh)
@@ -210,7 +231,7 @@ function szui.apply_layout()
                 szui.STATUS_X,
                 szui.status_line_y(i),
                 szui.STATUS_WIDTH,
-                szui.GAUGE_HEIGHT
+                szui.STATUS_LINE_HEIGHT
             )
         end
     end
@@ -284,7 +305,7 @@ local function make_status_line(index, parent)
         x = szui.STATUS_X,
         y = szui.status_line_y(index),
         width = szui.STATUS_WIDTH,
-        height = szui.GAUGE_HEIGHT,
+        height = szui.STATUS_LINE_HEIGHT,
         fgColor = "#eeeeee",
     }, parent)
     if label.setStyleSheet then
@@ -381,6 +402,7 @@ function szui.destroy()
     remember(szui.hp_label)
     remember(szui.mana_label)
     remember(szui.moves_label)
+    remember(szui.enemy_label)
     remember(szui.hp)
     remember(szui.mana)
     remember(szui.moves)
@@ -439,6 +461,7 @@ function szui.destroy()
     szui.hp_label = nil
     szui.mana_label = nil
     szui.moves_label = nil
+    szui.enemy_label = nil
     szui.hp = nil
     szui.mana = nil
     szui.moves = nil
@@ -536,6 +559,8 @@ function szui.create()
         height = szui.GAUGE_HEIGHT,
     }, szui.box)
     paint_gauge(szui.combat, "#ef6c00", "#4a2a10")
+    szui.enemy_label = make_name_label(
+        "enemy_label", szui.COMBAT_Y, "Enemy", szui.box)
 
     szui.ready = true
     szui.hide_combat()
@@ -584,6 +609,9 @@ function szui.hide_combat()
     if szui.combat and szui.combat.hide then
         szui.combat:hide()
     end
+    if szui.enemy_label and szui.enemy_label.hide then
+        szui.enemy_label:hide()
+    end
     if was and szui.ready then
         szui.apply_layout()
     end
@@ -601,6 +629,9 @@ function szui.show_combat(name, percent)
     szui.fighting = true
     if szui.combat and szui.combat.show then
         szui.combat:show()
+    end
+    if szui.enemy_label and szui.enemy_label.show then
+        szui.enemy_label:show()
     end
     szui.set_gauge(szui.combat, percent, 100, "%")
     if szui.ready then

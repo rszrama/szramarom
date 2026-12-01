@@ -13,9 +13,10 @@ The panel shows:
 - Text uses the main console font (`getFont()` / `getFontSize("main")`)
   at the console size (clamped 11–16pt), or a Menlo / Monaco / Consolas /
   DejaVu Sans Mono / monospace stack at 11pt if that API is missing
-- Four status lines in separate labels, on the same row pitch as the
-  bars, starting just after the bars and ending about 20px short of the
-  window edge, in this format:
+- Four status lines in separate labels, on a tighter pitch than the
+  bars (~28-30px at 11pt, about 1.25x the original tight spacing),
+  vertically centered in the panel, starting just after the bars and
+  ending about 20px short of the window edge, in this format:
 
       Guion, elf mage, neutral (-13)
       Level 60 (102507 to next level)
@@ -29,9 +30,11 @@ The panel shows:
       2. A fifth status line appears: `Fighting Hassan (85%)` (name and
          remaining hit points as a percent)
       3. An orange opponent gauge appears under the three vital bars, same
-         width, with a centered caption such as `85%`
-      4. The bottom panel grows one row so the fifth line and gauge fit,
-         then shrinks again when `fighting` is null
+         width, with a centered caption such as `85%`, and a plain-weight
+         `Enemy` label in the left column beside it
+      4. The bottom panel grows only as much as needed (the taller of the
+         four bars or the five status lines), then shrinks when
+         `fighting` is null
 
 On connect it sends:
 

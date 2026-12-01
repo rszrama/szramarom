@@ -255,7 +255,7 @@ dofile(src_dir .. "alias.lua")
 dofile(src_dir .. "init.lua")
 
 ok(szui ~= nil, "szui namespace exists")
-ok(szui.VERSION == "1.0.6", "version set")
+ok(szui.VERSION == "1.0.7", "version set")
 
 -- font helpers: getFont / getFontSize are absent here, so use the fallback
 ok(szui.font_name == nil, "nil getFont uses no named family")
@@ -273,6 +273,10 @@ ok(szui.STATUS_GAP == 12, "status gap is 12px")
 ok(szui.STATUS_RIGHT == 20, "status box leaves a 20px right margin")
 ok(szui.STATUS_X == 70 + szui.GAUGE_WIDTH + 12, "status box starts after the bars")
 ok(szui.STATUS_WIDTH == 1024 - szui.STATUS_X - 20, "status width stops 20px short of the edge")
+ok(szui.STATUS_PITCH >= 28 and szui.STATUS_PITCH <= 30,
+   "status pitch is ~28-30px at 11pt")
+ok(szui.STATUS_PITCH ~= szui.ROW_PITCH,
+   "status pitch is independent of the bar pitch")
 
 -- helpers are nil-safe
 ok(szui.num(nil) == 0, "num(nil) -> 0")
@@ -328,7 +332,7 @@ ok(szui.hp_label.last_raise_seq ~= nil
    and szui.bg.last_lower_seq ~= nil
    and szui.hp_label.last_raise_seq > 0,
    "name labels are raised over the background")
-ok(szui.box.name:find("szui_106_", 1, true) ~= nil, "widgets use unique versioned names")
+ok(szui.box.name:find("szui_107_", 1, true) ~= nil, "widgets use unique versioned names")
 ok(szui.hp_label.name ~= "szui.hp_label", "name labels do not reuse old dotted names")
 ok(szui.status.last_echo:find("Unknown", 1, true) ~= nil
    or szui.status.last_echo:find("Waiting", 1, true) ~= nil
@@ -383,18 +387,32 @@ ok(szui.status.last_echo:find("Currently standing", 1, true) ~= nil,
    "status position line")
 ok(type(szui.status_line) == "table" and szui.status_line[1] ~= nil,
    "status uses a separate label per line")
-ok(szui.status_line[1].y == szui.status_line_y(1), "status line 1 lines up with HP")
-ok(szui.status_line[2].y == szui.status_line[1].y + szui.ROW_PITCH,
-   "status lines use the bar row pitch")
+ok(szui.status_line[1].y == szui.status_line_y(1), "status line 1 uses centered y")
+ok(szui.status_line[2].y == szui.status_line[1].y + szui.STATUS_PITCH,
+   "status lines use the tighter status pitch")
 ok(szui.status_line[4].y == szui.status_line_y(4), "fourth status line is on row 4")
 ok(szui.status_line[5].hidden == true, "fifth status line is hidden when not fighting")
 ok(szui.status.last_style:find("AlignVCenter", 1, true) ~= nil,
    "status line labels are vertically centered")
+local idle_bars = szui.bar_stack_height(false)
+local idle_text = szui.status_block_height(4)
+local idle_need = idle_bars
+if idle_text > idle_need then
+    idle_need = idle_text
+end
+ok(szui.PANEL_HEIGHT == szui.PANEL_PAD_TOP + idle_need + szui.PANEL_PAD_BOTTOM,
+   "idle height is max(bar stack, status block)")
+local inner = szui.PANEL_HEIGHT - szui.PANEL_PAD_TOP - szui.PANEL_PAD_BOTTOM
+ok(szui.status_line_y(1) == szui.PANEL_PAD_TOP + math.floor((inner - idle_text) / 2),
+   "idle status block is vertically centered")
+ok(szui.enemy_label ~= nil, "Enemy label exists")
+ok(szui.enemy_label.hidden == true, "Enemy label is hidden when not fighting")
+ok((szui.enemy_label.last_echo or ""):find("Enemy", 1, true) ~= nil,
+   "Enemy label text is Enemy")
+ok((szui.enemy_label.last_style or ""):find("font-weight: 400", 1, true) ~= nil,
+   "Enemy label is plain weight")
 ok(szui.combat.hidden == true, "combat still hidden when fighting is nil")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "idle panel stays compact")
-ok(szui.PANEL_HEIGHT == szui.PANEL_PAD_TOP + (4 * szui.GAUGE_HEIGHT)
-   + (3 * szui.GAUGE_GAP) + szui.PANEL_PAD_BOTTOM,
-   "idle height fits four spaced status lines")
 
 -- fighting toggle on
 gmcp.Char.Status.fighting = { name = "a goblin", hp = 75 }
@@ -411,16 +429,27 @@ ok(szui.status.last_echo:find("Fighting a goblin (75%)", 1, true) ~= nil,
 ok(szui.status_line[5].hidden == false, "fifth status line is shown when fighting")
 ok(szui.status_line[5].y == szui.status_line_y(5),
    "fighting line sits on the fifth row")
+ok(szui.enemy_label.hidden == false, "Enemy label is shown with the combat gauge")
+ok(szui.enemy_label.y == szui.COMBAT_Y, "Enemy label sits beside the opponent gauge")
 ok(_G.border_bottom == szui.PANEL_HEIGHT_COMBAT, "panel grows for the combat gauge")
-ok(szui.PANEL_HEIGHT_COMBAT == szui.PANEL_PAD_TOP + (5 * szui.GAUGE_HEIGHT)
-   + (4 * szui.GAUGE_GAP) + szui.PANEL_PAD_BOTTOM,
-   "combat height fits five spaced status lines")
+local fight_bars = szui.bar_stack_height(true)
+local fight_text = szui.status_block_height(5)
+local fight_need = fight_bars
+if fight_text > fight_need then
+    fight_need = fight_text
+end
+ok(szui.PANEL_HEIGHT_COMBAT == szui.PANEL_PAD_TOP + fight_need + szui.PANEL_PAD_BOTTOM,
+   "combat height is max(bar stack, five status lines)")
+local fight_inner = szui.PANEL_HEIGHT_COMBAT - szui.PANEL_PAD_TOP - szui.PANEL_PAD_BOTTOM
+ok(szui.status_line_y(1) == szui.PANEL_PAD_TOP + math.floor((fight_inner - fight_text) / 2),
+   "fighting status block is vertically centered")
 
 -- fighting toggle off
 gmcp.Char.Status.fighting = nil
 gmcp.Char.Status.position = "standing"
 szui.update_status()
 ok(szui.combat.hidden == true, "combat hidden again when fight ends")
+ok(szui.enemy_label.hidden == true, "Enemy label hides when the fight ends")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "panel shrinks when the fight ends")
 
 -- Base-only update (Status missing some fields)
