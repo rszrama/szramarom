@@ -2,18 +2,16 @@
 -- Lua 5.1 compatible (Mudlet's interpreter).
 
 szui = szui or {}
-szui.VERSION = "1.0.2"
+szui.VERSION = "1.0.3"
 szui.SUPPORTS = 'Core.Supports.Set ["Char 1", "Char.Vitals 1", "Char.Status 1", "Room 1"]'
 szui.FONT_FALLBACK = 'Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace'
-szui.FONT_SIZE_FALLBACK = 12
-szui.FONT_SIZE_MIN = 12
-szui.FONT_SIZE_MAX = 22
-szui.LABEL_X = "1%"
-szui.LABEL_WIDTH = "8%"
-szui.GAUGE_X = "10%"
-szui.GAUGE_WIDTH = "40%"
-szui.STATUS_X = "52%"
-szui.STATUS_WIDTH = "47%"
+szui.FONT_SIZE_FALLBACK = 11
+szui.FONT_SIZE_MIN = 11
+szui.FONT_SIZE_MAX = 16
+szui.LABEL_X = 6
+szui.LABEL_GAP = 6
+szui.STATUS_GAP = 8
+szui.GAUGE_WIDTH = "33%"
 
 function szui.num(value, default)
     if type(value) == "number" then
@@ -100,8 +98,9 @@ function szui.read_console_font()
     if type(size) ~= "number" then
         size = szui.call_ui(getFontSize)
     end
+    -- Use the console size as-is so the panel matches the main text.
     if type(size) == "number" and size > 0 then
-        size = math.floor(size + 2)
+        size = math.floor(size + 0.5)
     else
         size = szui.FONT_SIZE_FALLBACK
     end
@@ -158,6 +157,33 @@ function szui.update_metrics()
         + szui.PANEL_PAD_BOTTOM
     szui.COMBAT_Y = szui.PANEL_PAD_TOP + (3 * gh) + (3 * szui.GAUGE_GAP)
     szui.PANEL_HEIGHT_COMBAT = szui.COMBAT_Y + gh + szui.PANEL_PAD_BOTTOM
+
+    -- Tight left column sized to ~6 monospace characters, then the bars.
+    szui.LABEL_X = 6
+    local lw = (pt * 5) + 8
+    if lw < 52 then
+        lw = 52
+    end
+    if lw > 80 then
+        lw = 80
+    end
+    szui.LABEL_WIDTH = lw
+    szui.LABEL_GAP = 6
+    szui.GAUGE_X = szui.LABEL_X + szui.LABEL_WIDTH + szui.LABEL_GAP
+    szui.GAUGE_WIDTH = "33%"
+    szui.STATUS_GAP = 8
+    szui.STATUS_X = string.format(
+        "%dpx + %s + %dpx",
+        szui.GAUGE_X,
+        szui.GAUGE_WIDTH,
+        szui.STATUS_GAP
+    )
+    szui.STATUS_WIDTH = string.format(
+        "100%% - %dpx - %s - %dpx",
+        szui.GAUGE_X,
+        szui.GAUGE_WIDTH,
+        szui.STATUS_GAP + 8
+    )
 end
 
 szui.read_console_font()

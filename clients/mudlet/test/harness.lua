@@ -87,6 +87,8 @@ local function widget(kind, spec)
     end
     function w:setFont(name)
         self.last_font = name
+        -- Mudlet Geyser.Label:setFont can clear previously echoed text.
+        self.last_echo = nil
     end
     function w:setFontSize(size)
         self.last_font_size = size
@@ -138,18 +140,22 @@ dofile(src_dir .. "alias.lua")
 dofile(src_dir .. "init.lua")
 
 ok(szui ~= nil, "szui namespace exists")
-ok(szui.VERSION == "1.0.2", "version set")
+ok(szui.VERSION == "1.0.3", "version set")
 
 -- font helpers: getFont / getFontSize are absent here, so use the fallback
 ok(szui.font_name == nil, "nil getFont uses no named family")
-ok(szui.font_size == 12, "fallback font size is 12pt (~16px)")
+ok(szui.font_size == 11, "fallback font size is 11pt")
 ok(szui.font_family_css():find("Menlo", 1, true) ~= nil, "fallback includes Menlo")
 ok(szui.font_family_css():find("DejaVu Sans Mono", 1, true) ~= nil,
    "fallback includes DejaVu Sans Mono")
-ok(szui.font_size_css() == "12pt", "fallback css is 12pt")
-ok(szui.GAUGE_WIDTH == "40%", "gauges are 40% wide")
-ok(szui.LABEL_WIDTH == "8%", "name labels are 8% wide")
-ok(szui.STATUS_X == "52%", "status box starts after the bars")
+ok(szui.font_size_css() == "11pt", "fallback css is 11pt")
+ok(szui.GAUGE_WIDTH == "33%", "gauges are 33% wide")
+ok(szui.LABEL_X == 6, "labels start at 6px")
+ok(type(szui.LABEL_WIDTH) == "number" and szui.LABEL_WIDTH >= 52
+   and szui.LABEL_WIDTH <= 80, "label width is a tight pixel column")
+ok(szui.GAUGE_X == szui.LABEL_X + szui.LABEL_WIDTH + szui.LABEL_GAP,
+   "bars start just after the label column")
+ok(szui.STATUS_X:find("33%", 1, true) ~= nil, "status box starts after the bars")
 
 -- helpers are nil-safe
 ok(szui.num(nil) == 0, "num(nil) -> 0")
@@ -176,9 +182,14 @@ ok(szui.hp.last_text:find("HP 0/0", 1, true) == nil, "empty vitals omit HP prefi
 ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil, "HP label sits beside the bar")
 ok(szui.mana_label.last_echo:find("Mana", 1, true) ~= nil, "Mana label sits beside the bar")
 ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil, "Moves label sits beside the bar")
-ok(szui.hp.width == "40%", "hp gauge width is 40%")
-ok(szui.hp_label.width == "8%", "hp label width is 8%")
-ok(szui.status.x == "52%", "status x is just after the bars")
+ok(szui.hp.width == "33%", "hp gauge width is 33%")
+ok(szui.hp_label.x == 6, "HP label is at x=6")
+ok(szui.hp_label.width == szui.LABEL_WIDTH, "HP label uses the tight pixel width")
+ok(szui.hp.x == szui.GAUGE_X, "hp bar sits just after the labels")
+ok(tostring(szui.status.x):find("33%", 1, true) ~= nil,
+   "status x is just after the bars")
+ok(szui.hp_label.last_style:find("AlignLeft", 1, true) ~= nil,
+   "name labels are left-aligned")
 ok(szui.status.last_echo:find("Unknown", 1, true) ~= nil
    or szui.status.last_echo:find("Waiting", 1, true) ~= nil
    or szui.status.last_echo:find("--", 1, true) ~= nil,
@@ -299,26 +310,44 @@ _G.fake_font = "Bitstream Vera Sans Mono"
 _G.fake_font_size = 14
 szui.on_resize()
 ok(szui.font_name == "Bitstream Vera Sans Mono", "uses main console font")
-ok(szui.font_size == 16, "main font size + 2")
+ok(szui.font_size == 14, "uses the console font size as-is")
 ok(szui.font_family_css():find("Bitstream Vera Sans Mono", 1, true) ~= nil,
    "css leads with the console font")
 ok(szui.font_family_css():find("Menlo", 1, true) ~= nil,
    "css still lists the fallback stack")
-ok(szui.status.last_style:find("16pt", 1, true) ~= nil, "status stylesheet is 16pt")
-ok(szui.hp_label.last_style:find("16pt", 1, true) ~= nil, "name labels are 16pt")
+ok(szui.status.last_style:find("14pt", 1, true) ~= nil, "status stylesheet is 14pt")
+ok(szui.hp_label.last_style:find("14pt", 1, true) ~= nil, "name labels are 14pt")
 ok(szui.hp_label.last_font == "Bitstream Vera Sans Mono", "setFont on the HP label")
-ok(szui.hp_label.last_font_size == 16, "setFontSize on the HP label")
-ok(szui.hp.last_text:find("16pt", 1, true) ~= nil, "gauge html is 16pt")
-ok(szui.status.last_echo:find("16pt", 1, true) ~= nil, "status html is 16pt")
-ok(szui.GAUGE_HEIGHT == 30, "larger font grows the gauge height")
+ok(szui.hp_label.last_font_size == 14, "setFontSize on the HP label")
+ok(szui.hp.last_text:find("14pt", 1, true) ~= nil, "gauge html is 14pt")
+ok(szui.status.last_echo:find("14pt", 1, true) ~= nil, "status html is 14pt")
+ok(szui.GAUGE_HEIGHT == 28, "gauge height follows the font")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "border follows the new idle height")
+ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil,
+   "HP label is re-echoed after font application")
+ok(szui.mana_label.last_echo:find("Mana", 1, true) ~= nil,
+   "Mana label is re-echoed after font application")
+ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil,
+   "Moves label is re-echoed after font application")
+
+-- apply_fonts alone must restore captions even if setFont cleared them
+szui.hp_label.last_echo = nil
+szui.mana_label.last_echo = nil
+szui.moves_label.last_echo = nil
+szui.apply_fonts()
+ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil,
+   "apply_fonts restores HP after setFont wipe")
+ok(szui.mana_label.last_echo:find("Mana", 1, true) ~= nil,
+   "apply_fonts restores Mana after setFont wipe")
+ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil,
+   "apply_fonts restores Moves after setFont wipe")
 
 -- nil from getFont / getFontSize falls back again
 _G.fake_font = false
 _G.fake_font_size = false
 szui.read_console_font()
 ok(szui.font_name == nil, "nil getFont falls back to no named family")
-ok(szui.font_size == 12, "nil getFontSize falls back to 12pt")
+ok(szui.font_size == 11, "nil getFontSize falls back to 11pt")
 ok(szui.font_family_css():find("Menlo", 1, true) ~= nil,
    "nil getFont uses the monospace stack")
 
@@ -326,10 +355,10 @@ ok(szui.font_family_css():find("Menlo", 1, true) ~= nil,
 _G.fake_font = "Menlo"
 _G.fake_font_size = 4
 szui.read_console_font()
-ok(szui.font_size == 12, "tiny main font is clamped to 12pt")
+ok(szui.font_size == 11, "tiny main font is clamped to 11pt")
 _G.fake_font_size = 40
 szui.read_console_font()
-ok(szui.font_size == 22, "huge main font is clamped to 22pt")
+ok(szui.font_size == 16, "huge main font is clamped to 16pt")
 
 if failures > 0 then
     io.stderr:write(string.format("%d assertion(s) failed\n", failures))

@@ -47,13 +47,44 @@ end
 function szui.name_label_style()
     return "background-color: #1a1a1a; color: #eee; font-weight: bold; " ..
         szui.font_css() ..
-        " padding: 0 4px; qproperty-alignment: 'AlignVCenter | AlignRight';"
+        " padding: 0 4px 0 0; qproperty-alignment: 'AlignVCenter | AlignLeft';"
 end
 
 function szui.status_style()
     return "background-color: #1a1a1a; color: #eee; font-weight: 400; " ..
         szui.font_css() ..
-        " padding: 6px 8px; qproperty-alignment: 'AlignTop | AlignLeft';"
+        " padding: 4px 8px 4px 2px; qproperty-alignment: 'AlignTop | AlignLeft';"
+end
+
+-- Geyser/Mudlet Label setFont and setStyleSheet can clear echoed text.
+-- Always re-echo captions after applying fonts or styles.
+function szui.name_label_html(caption)
+    return string.format(
+        '<b><span style="color: #eee; font-size: %s; font-family: %s;">%s</span></b>',
+        szui.font_size_css(),
+        szui.font_family_css():gsub('"', "'"),
+        caption
+    )
+end
+
+function szui.echo_name_labels()
+    local function paint(label, caption)
+        if not label then
+            return
+        end
+        if label.echo then
+            label:echo(szui.name_label_html(caption))
+        end
+        if label.show then
+            label:show()
+        end
+        if label.raise then
+            label:raise()
+        end
+    end
+    paint(szui.hp_label, "HP")
+    paint(szui.mana_label, "Mana")
+    paint(szui.moves_label, "Moves")
 end
 
 function szui.apply_fonts()
@@ -102,6 +133,9 @@ function szui.apply_fonts()
         try_set_font(szui.combat.text)
         try_set_font(szui.combat)
     end
+    -- Re-echo after setFont/setStyleSheet; resize from setBorderBottom
+    -- otherwise leaves the name column blank.
+    szui.echo_name_labels()
 end
 
 function szui.apply_layout()
@@ -176,15 +210,16 @@ local function make_name_label(name, y, caption, parent)
         y = y,
         width = szui.LABEL_WIDTH,
         height = szui.GAUGE_HEIGHT,
-        fgColor = "white",
-        color = "black",
+        fgColor = "#eeeeee",
+        color = "#1a1a1a",
     }, parent)
+    label.caption = caption
     if label.setStyleSheet then
         label:setStyleSheet(szui.name_label_style())
     end
     try_set_font(label)
     if label.echo then
-        label:echo(caption)
+        label:echo(szui.name_label_html(caption))
     end
     return label
 end
@@ -250,8 +285,8 @@ function szui.create()
         y = 6,
         width = szui.STATUS_WIDTH,
         height = szui.PANEL_HEIGHT - 12,
-        fgColor = "white",
-        color = "black",
+        fgColor = "#eeeeee",
+        color = "#1a1a1a",
     }, szui.box)
     if szui.status.setStyleSheet then
         szui.status:setStyleSheet(szui.status_style())
