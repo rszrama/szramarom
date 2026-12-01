@@ -36,6 +36,7 @@
 
 #ifndef INCMERCH
 #include "merc.h"
+#include "gmcp.h"
 #define INCMERCH
 #endif
 
@@ -1203,6 +1204,7 @@ void update_handler (void)
     }
 
     aggr_update();
+    gmcp_pulse ();
     tail_chain();
 
     return;

@@ -37,6 +37,7 @@
 
 #ifndef INCMERCH
 #include "merc.h"
+#include "gmcp.h"
 #define INCMERCH
 #endif
 
@@ -1574,6 +1575,8 @@ void char_to_room (CHAR_DATA * ch, ROOM_INDEX_DATA * pRoomIndex)
     if ((obj = get_eq_char (ch, WEAR_LIGHT)) != NULL
         && obj->item_type == ITEM_LIGHT && obj->value[2] != 0)
         ++ch->in_room->light;
+
+    gmcp_room_info (ch);
 
     if (IS_AFFECTED (ch, AFF_PLAGUE))
     {

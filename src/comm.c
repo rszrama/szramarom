@@ -69,6 +69,7 @@
 #include "recycle.h"
 #include "tables.h"
 #include "mccp.h"
+#include "gmcp.h"
 
 /*
  * Malloc debugging stuff.
@@ -1035,6 +1036,7 @@ void init_descriptor (int control)
      * later; until then all output stays uncompressed.
      */
     offer_mccp (dnew);
+    offer_gmcp (dnew);
 
     /*
      * First Contact!
