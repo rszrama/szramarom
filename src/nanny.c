@@ -82,7 +82,7 @@ extern const char go_ahead_str[];
 #if defined(macintosh) || defined(MSDOS)
 void game_loop_mac_msdos args ((void));
 bool read_from_descriptor args ((DESCRIPTOR_DATA * d));
-bool write_to_descriptor args ((int desc, char *txt, int length));
+bool write_to_descriptor args ((DESCRIPTOR_DATA * d, char *txt, int length));
 #endif
 
 #if defined(unix)
@@ -90,7 +90,7 @@ void game_loop_unix args ((int control));
 int init_socket args ((int port));
 void init_descriptor args ((int control));
 bool read_from_descriptor args ((DESCRIPTOR_DATA * d));
-bool write_to_descriptor args ((int desc, char *txt, int length));
+bool write_to_descriptor args ((DESCRIPTOR_DATA * d, char *txt, int length));
 #endif
 
 /*

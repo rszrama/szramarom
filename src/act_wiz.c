@@ -43,6 +43,7 @@
 #include "merc.h"
 #define INCMERCH
 #endif
+#include "mccp.h"
 
 #include "interp.h"
 #include "recycle.h"
@@ -4215,11 +4216,12 @@ void do_sockets (CHAR_DATA * ch, char *argument)
                 || (d->original && is_name (arg, d->original->name))))
         {
             count++;
-            sprintf (buf + strlen (buf), "[%3d %2d] %s@%s\n\r",
+            sprintf (buf + strlen (buf), "[%3d %2d] %s@%s%s\n\r",
                      d->descriptor,
                      d->connected,
                      d->original ? d->original->name :
-                     d->character ? d->character->name : "(none)", d->host);
+                     d->character ? d->character->name : "(none)", d->host,
+                     d->out_compress ? " [mccp]" : "");
         }
     }
     if (count == 0)
@@ -4588,7 +4590,7 @@ void do_copyover (CHAR_DATA * ch, char *argument)
 
         if (!d->character || d->connected > CON_PLAYING)
         {                        /* drop those logging on */
-            write_to_descriptor (d->descriptor,
+            write_to_descriptor (d,
                                  "\n\rSorry, we are rebooting. Come back in a few minutes.\n\r",
                                  0);
             close_socket (d);    /* throw'em out */
@@ -4600,7 +4602,7 @@ void do_copyover (CHAR_DATA * ch, char *argument)
 #if 0                            /* This is not necessary for ROM */
             if (och->level == 1)
             {
-                write_to_descriptor (d->descriptor,
+                write_to_descriptor (d,
                                      "Since you are level one, and level one characters do not save, you gain a free level!\n\r",
                                      0);
                 advance_level (och);
@@ -4609,7 +4611,13 @@ void do_copyover (CHAR_DATA * ch, char *argument)
 #endif
             save_char_obj (och);
 
-            write_to_descriptor (d->descriptor, buf, 0);
+            write_to_descriptor (d, buf, 0);
+
+            /* zlib state does not survive exec: finish the stream and
+             * tell the client to stop decompressing.  WILL COMPRESS2
+             * is re-offered in copyover_recover. */
+            if (d->out_compress != NULL)
+                end_mccp_and_notify (d);
         }
     }
 
@@ -4669,7 +4677,7 @@ void copyover_recover (void)
             break;
 
         /* Write something, and check if it goes error-free */
-        if (!write_to_descriptor
+        if (!write_to_socket
             (desc, "\n\rRestoring from copyover...\n\r", 0))
         {
             close (desc);        /* nope */
@@ -4678,6 +4686,7 @@ void copyover_recover (void)
 
         d = new_descriptor ();
         d->descriptor = desc;
+        offer_mccp (d);
 
         d->host = str_dup (host);
         d->next = descriptor_list;
@@ -4691,7 +4700,7 @@ void copyover_recover (void)
 
         if (!fOld)
         {                        /* Player file not found?! */
-            write_to_descriptor (desc,
+            write_to_descriptor (d,
                                  "\n\rSomehow, your character was lost in the copyover. Sorry.\n\r",
                                  0);
             close_socket (d);
@@ -4699,7 +4708,7 @@ void copyover_recover (void)
         else
         {                        /* ok! */
 
-            write_to_descriptor (desc, "\n\rCopyover recovery complete.\n\r",
+            write_to_descriptor (d, "\n\rCopyover recovery complete.\n\r",
                                  0);
 
             /* Just In Case */

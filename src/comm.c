@@ -68,6 +68,7 @@
 #include "interp.h"
 #include "recycle.h"
 #include "tables.h"
+#include "mccp.h"
 
 /*
  * Malloc debugging stuff.
@@ -323,7 +324,7 @@ bool MOBtrigger = TRUE;            /* act() switch                 */
 #if defined(macintosh) || defined(MSDOS)
 void game_loop_mac_msdos args ((void));
 bool read_from_descriptor args ((DESCRIPTOR_DATA * d));
-bool write_to_descriptor args ((int desc, char *txt, int length));
+bool write_to_descriptor args ((DESCRIPTOR_DATA * d, char *txt, int length));
 #endif
 
 #if defined(unix)
@@ -331,7 +332,7 @@ void game_loop_unix args ((int control));
 int init_socket args ((int port));
 void init_descriptor args ((int control));
 bool read_from_descriptor args ((DESCRIPTOR_DATA * d));
-bool write_to_descriptor args ((int desc, char *txt, int length));
+bool write_to_descriptor args ((DESCRIPTOR_DATA * d, char *txt, int length));
 #endif
 
 
@@ -1016,9 +1017,9 @@ void init_descriptor (int control)
      */
     if (check_ban (dnew->host, BAN_ALL))
     {
-        write_to_descriptor (desc,
-                             "Your site has been banned from this mud.\n\r",
-                             0);
+        write_to_socket (desc,
+                         "Your site has been banned from this mud.\n\r",
+                         0);
         close (desc);
         free_descriptor (dnew);
         return;
@@ -1028,6 +1029,12 @@ void init_descriptor (int control)
      */
     dnew->next = descriptor_list;
     descriptor_list = dnew;
+
+    /*
+     * Offer MCCP v2 before the greeting.  The client may reply IAC DO
+     * later; until then all output stays uncompressed.
+     */
+    offer_mccp (dnew);
 
     /*
      * First Contact!
@@ -1055,6 +1062,9 @@ void close_socket (DESCRIPTOR_DATA * dclose)
 
     if (dclose->outtop > 0)
         process_output (dclose, FALSE);
+
+    /* Finish the zlib stream while the socket is still open. */
+    end_mccp (dclose);
 
     if (dclose->snoop_by != NULL)
     {
@@ -1135,7 +1145,7 @@ bool read_from_descriptor (DESCRIPTOR_DATA * d)
     {
         sprintf (log_buf, "%s input overflow!", d->host);
         log_string (log_buf);
-        write_to_descriptor (d->descriptor,
+        write_to_descriptor (d,
                              "\n\r*** PUT A LID ON IT!!! ***\n\r", 0);
         return FALSE;
     }
@@ -1199,6 +1209,12 @@ void read_from_buffer (DESCRIPTOR_DATA * d)
     int i, j, k;
 
     /*
+     * Handle any complete telnet IAC sequences first, even when no
+     * command line has arrived yet (MCCP DO has no newline).
+     */
+    process_telnet (d);
+
+    /*
      * Hold horses if pending command already.
      */
     if (d->incomm[0] != '\0')
@@ -1220,7 +1236,7 @@ void read_from_buffer (DESCRIPTOR_DATA * d)
     {
         if (k >= MAX_INPUT_LENGTH - 2)
         {
-            write_to_descriptor (d->descriptor, "Line too long.\n\r", 0);
+            write_to_descriptor (d, "Line too long.\n\r", 0);
 
             /* skip the rest of the line */
             for (; d->inbuf[i] != '\0'; i++)
@@ -1275,7 +1291,7 @@ void read_from_buffer (DESCRIPTOR_DATA * d)
 
                 d->repeat = 0;
 /*
-        write_to_descriptor( d->descriptor,
+        write_to_descriptor( d,
             "\n\r*** PUT A LID ON IT!!! ***\n\r", 0 );
         strcpy( d->incomm, "quit" );
 */
@@ -1401,7 +1417,7 @@ bool process_output (DESCRIPTOR_DATA * d, bool fPrompt)
     /*
      * OS-dependent output.
      */
-    if (!write_to_descriptor (d->descriptor, d->outbuf, d->outtop))
+    if (!write_to_descriptor (d, d->outbuf, d->outtop))
     {
         d->outtop = 0;
         return FALSE;
@@ -1670,31 +1686,20 @@ void write_to_buffer (DESCRIPTOR_DATA * d, const char *txt, int length)
  * If this gives errors on very long blocks (like 'ofind all'),
  *   try lowering the max block size.
  */
-bool write_to_descriptor (int desc, char *txt, int length)
+bool write_to_descriptor (DESCRIPTOR_DATA * d, char *txt, int length)
 {
-    int iStart;
-    int nWrite;
-    int nBlock;
-
-#if defined(macintosh) || defined(MSDOS)
-    if (desc == 0)
-        desc = 1;
-#endif
+    if (d == NULL)
+        return FALSE;
 
     if (length <= 0)
         length = strlen (txt);
 
-    for (iStart = 0; iStart < length; iStart += nWrite)
-    {
-        nBlock = UMIN (length - iStart, 4096);
-        if ((nWrite = write (desc, txt + iStart, nBlock)) < 0)
-        {
-            perror ("Write_to_descriptor");
-            return FALSE;
-        }
-    }
+#if defined(unix)
+    if (d->out_compress != NULL)
+        return write_compressed (d, txt, length);
+#endif
 
-    return TRUE;
+    return write_to_socket (d->descriptor, txt, length);
 }
 
 

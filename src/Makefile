@@ -10,12 +10,15 @@ PROF = -O -ggdb
 
 # Use these two lines to use crypt(), ie on Linux systems.
 # C_FLAGS = $(PROF) -Wall
-# L_FLAGS = $(PROF) -lcrypt
+# L_FLAGS = $(PROF)
+# LIBS = -lcrypt -lz
 
 # Uncomment these two lines to use plaintext passwords.
 # This is how you fix the 'crypt' linking errors!
 C_FLAGS = -Wall $(PROF) -DNOCRYPT -DQMFIXES
 L_FLAGS = $(PROF)
+# -lz: MCCP v2 (zlib).  The macOS SDK also ships zlib; must follow the objects.
+LIBS = -lz
 
 # Source Files
 SRC_FILES := $(wildcard *.c)
@@ -26,7 +29,7 @@ OBJ_FILES := $(patsubst %.c,$(OBJ_DIR)/%.o,$(SRC_FILES))
 
 rom: $(OBJ_FILES)
 	$(RM) -f $(EXE)
-	$(CC) $(L_FLAGS) -o $(EXE) $(OBJ_FILES)
+	$(CC) $(L_FLAGS) -o $(EXE) $(OBJ_FILES) $(LIBS)
 
 $(OBJ_DIR)/%.o: %.c
 	$(CC) $(C_FLAGS) -c -o $@ $<
