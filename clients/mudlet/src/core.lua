@@ -8,10 +8,12 @@ szui.FONT_FALLBACK = 'Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace'
 szui.FONT_SIZE_FALLBACK = 11
 szui.FONT_SIZE_MIN = 11
 szui.FONT_SIZE_MAX = 16
-szui.LABEL_X = 6
-szui.LABEL_WIDTH = 60
+szui.LABEL_X = 10
+szui.LABEL_WIDTH = 52
+szui.LABEL_GAP = 8
 szui.GAUGE_X = 70
 szui.STATUS_GAP = 12
+szui.STATUS_RIGHT = 20
 szui.generation = szui.generation or 0
 szui.event_ids = szui.event_ids or {}
 
@@ -178,19 +180,22 @@ function szui.update_metrics()
     szui.PANEL_HEIGHT_COMBAT = szui.COMBAT_Y + gh + szui.PANEL_PAD_BOTTOM
 
     -- Explicit pixel geometry from a container anchored at x=0.
-    -- Labels 6+60, bars at 70 and ~33% of the window, status after +12px.
-    szui.LABEL_X = 6
-    szui.LABEL_WIDTH = 60
-    szui.GAUGE_X = 70
+    -- Label column just wide enough for "Moves" plus an 8px gap (~70px),
+    -- bars ~35% of the window, status ending 20px short of the right edge.
+    szui.LABEL_X = 10
+    szui.LABEL_WIDTH = 52
+    szui.LABEL_GAP = 8
+    szui.GAUGE_X = szui.LABEL_X + szui.LABEL_WIDTH + szui.LABEL_GAP
     szui.STATUS_GAP = 12
+    szui.STATUS_RIGHT = 20
     local mw = szui.window_width()
-    local gw = math.floor(mw * 0.33)
+    local gw = math.floor(mw * 0.35)
     if gw < 120 then
         gw = 120
     end
     szui.GAUGE_WIDTH = gw
     szui.STATUS_X = szui.GAUGE_X + gw + szui.STATUS_GAP
-    local sw = mw - szui.STATUS_X - 8
+    local sw = mw - szui.STATUS_X - szui.STATUS_RIGHT
     if sw < 100 then
         sw = 100
     end

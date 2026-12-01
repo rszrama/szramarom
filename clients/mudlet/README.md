@@ -5,13 +5,15 @@ console and the right-hand mapper free.
 
 The panel shows:
 
-- **HP** (red), **Mana** (blue), and **Moves** (green) gauges (~33% of the
+- **HP** (red), **Mana** (blue), and **Moves** (green) gauges (~35% of the
   window, starting at x=70px) with bold, centered `4200/4200` captions.
-  Labels sit in a left-aligned 60px column at x=6px, in the same font
+  Labels sit in a left-aligned column at x=10px, just wide enough for
+  "Moves", with an 8px gap before the bars
 - Text uses the main console font (`getFont()` / `getFontSize("main")`)
   at the console size (clamped 11–16pt), or a Menlo / Monaco / Consolas /
   DejaVu Sans Mono / monospace stack at 11pt if that API is missing
-- A status box starting just after the bars, left-aligned, in this format:
+- A status box starting just after the bars, left-aligned, ending about
+  20px short of the window edge, in this format:
 
       Guion, elf mage, neutral (-13)
       Level 60 (102507 to next level)

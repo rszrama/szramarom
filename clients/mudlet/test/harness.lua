@@ -213,12 +213,15 @@ ok(szui.font_family_css():find("Menlo", 1, true) ~= nil, "fallback includes Menl
 ok(szui.font_family_css():find("DejaVu Sans Mono", 1, true) ~= nil,
    "fallback includes DejaVu Sans Mono")
 ok(szui.font_size_css() == "11pt", "fallback css is 11pt")
-ok(szui.LABEL_X == 6, "labels start at 6px")
-ok(szui.LABEL_WIDTH == 60, "label column is 60px")
+ok(szui.LABEL_X == 10, "labels start at 10px")
+ok(szui.LABEL_WIDTH == 52, "label column is just wide enough for Moves")
+ok(szui.LABEL_GAP == 8, "8px gap after the labels")
 ok(szui.GAUGE_X == 70, "bars start at 70px")
-ok(szui.GAUGE_WIDTH == math.floor(1024 * 0.33), "gauges are 33% of the window in px")
+ok(szui.GAUGE_WIDTH == math.floor(1024 * 0.35), "gauges are 35% of the window in px")
 ok(szui.STATUS_GAP == 12, "status gap is 12px")
+ok(szui.STATUS_RIGHT == 20, "status box leaves a 20px right margin")
 ok(szui.STATUS_X == 70 + szui.GAUGE_WIDTH + 12, "status box starts after the bars")
+ok(szui.STATUS_WIDTH == 1024 - szui.STATUS_X - 20, "status width stops 20px short of the edge")
 
 -- helpers are nil-safe
 ok(szui.num(nil) == 0, "num(nil) -> 0")
@@ -246,11 +249,13 @@ ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil, "HP label sits beside the
 ok(szui.mana_label.last_echo:find("Mana", 1, true) ~= nil, "Mana label sits beside the bar")
 ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil, "Moves label sits beside the bar")
 ok(szui.box.x == 0, "container is anchored at x=0")
-ok(szui.hp.width == szui.GAUGE_WIDTH, "hp gauge width is 33% in px")
-ok(szui.hp_label.x == 6, "HP label is at x=6")
-ok(szui.hp_label.width == 60, "HP label is 60px wide")
+ok(szui.hp.width == szui.GAUGE_WIDTH, "hp gauge width is 35% in px")
+ok(szui.hp_label.x == 10, "HP label is at x=10")
+ok(szui.hp_label.width == 52, "HP label is 52px wide")
 ok(szui.hp.x == 70, "hp bar sits at x=70")
 ok(szui.status.x == szui.STATUS_X, "status x is just after the bars")
+ok(szui.status.width == szui.STATUS_WIDTH, "status width leaves a right margin")
+ok(szui.status.last_style:find("16px", 1, true) ~= nil, "status stylesheet has right padding")
 ok(szui.hp_label.last_style:find("AlignLeft", 1, true) ~= nil,
    "name labels are left-aligned")
 ok(szui.hp_label.last_style:find("transparent", 1, true) ~= nil,
