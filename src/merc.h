@@ -2227,6 +2227,7 @@ extern  MPROG_CODE		*	mprog_list;
 extern  char				bug_buf[];
 extern  time_t				current_time;
 extern  bool				fLogAll;
+extern  bool				fBuilderChecks;
 extern  FILE			*	fpReserve;
 extern  KILL_DATA			kill_table[];
 extern  char				log_buf[];

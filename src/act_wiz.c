@@ -4624,7 +4624,11 @@ void do_copyover (CHAR_DATA * ch, char *argument)
 
     sprintf (buf, "%d", port);
     sprintf (buf2, "%d", control);
-    execl (EXE_FILE, "rom", buf, "copyover", buf2, (char *) NULL);
+    if (fBuilderChecks)
+        execl (EXE_FILE, "rom", buf, "--builder-checks", "copyover", buf2,
+               (char *) NULL);
+    else
+        execl (EXE_FILE, "rom", buf, "copyover", buf2, (char *) NULL);
 
     /* Failed - sucessful exec will not return */
 
