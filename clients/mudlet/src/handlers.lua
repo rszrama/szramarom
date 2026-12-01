@@ -78,8 +78,8 @@ function szui.update_status()
         szui.hide_combat()
     end
 
-    if szui.status and szui.status.echo then
-        szui.status:echo(szui.status_html(lines))
+    if szui.set_status_lines then
+        szui.set_status_lines(lines)
     end
 end
 

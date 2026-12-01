@@ -27,6 +27,20 @@ local function ok(cond, msg)
     end
 end
 
+local function sent_supports()
+    local i
+    for i = 1, #_G.sent_gmcp do
+        local payload = _G.sent_gmcp[i]
+        if payload == szui.SUPPORTS
+           or (type(payload) == "string"
+               and payload:find("Core.Supports.Set", 1, true)
+               and payload:find("Room 1", 1, true)) then
+            return true
+        end
+    end
+    return false
+end
+
 -- ---- mocks --------------------------------------------------------------
 
 gmcp = {}
@@ -66,8 +80,45 @@ function deleteLabel(name)
     end
 end
 
+_G.anon_handlers = {}
+_G.anon_next_id = 0
+
+function registerAnonymousEventHandler(event, fn)
+    _G.anon_next_id = _G.anon_next_id + 1
+    local id = _G.anon_next_id
+    _G.anon_handlers[id] = { event = event, fn = fn, alive = true, gen = id }
+    return id
+end
+
 function killAnonymousEventHandler(id)
     table.insert(_G.killed_events, id)
+    if _G.anon_handlers[id] then
+        _G.anon_handlers[id].alive = false
+    end
+end
+
+function raise_event(event, ...)
+    local n = 0
+    local id, h
+    for id, h in pairs(_G.anon_handlers) do
+        if h.alive and h.event == event then
+            h.fn(event, ...)
+            n = n + 1
+        end
+    end
+    return n
+end
+
+function live_handler_ids()
+    local ids = {}
+    local id, h
+    for id, h in pairs(_G.anon_handlers) do
+        if h.alive then
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids)
+    return ids
 end
 
 local function widget(kind, spec)
@@ -204,7 +255,7 @@ dofile(src_dir .. "alias.lua")
 dofile(src_dir .. "init.lua")
 
 ok(szui ~= nil, "szui namespace exists")
-ok(szui.VERSION == "1.0.5", "version set")
+ok(szui.VERSION == "1.0.6", "version set")
 
 -- font helpers: getFont / getFontSize are absent here, so use the fallback
 ok(szui.font_name == nil, "nil getFont uses no named family")
@@ -256,6 +307,10 @@ ok(szui.hp.x == 70, "hp bar sits at x=70")
 ok(szui.status.x == szui.STATUS_X, "status x is just after the bars")
 ok(szui.status.width == szui.STATUS_WIDTH, "status width leaves a right margin")
 ok(szui.status.last_style:find("16px", 1, true) ~= nil, "status stylesheet has right padding")
+ok(szui.hp_label.last_style:find("font-weight: 400", 1, true) ~= nil,
+   "HP/Mana/Moves labels are not bold")
+ok((szui.hp_label.last_echo or ""):find("<b>", 1, true) == nil,
+   "HP label html is not wrapped in <b>")
 ok(szui.hp_label.last_style:find("AlignLeft", 1, true) ~= nil,
    "name labels are left-aligned")
 ok(szui.hp_label.last_style:find("transparent", 1, true) ~= nil,
@@ -273,16 +328,23 @@ ok(szui.hp_label.last_raise_seq ~= nil
    and szui.bg.last_lower_seq ~= nil
    and szui.hp_label.last_raise_seq > 0,
    "name labels are raised over the background")
-ok(szui.box.name:find("szui_105_", 1, true) ~= nil, "widgets use unique versioned names")
+ok(szui.box.name:find("szui_106_", 1, true) ~= nil, "widgets use unique versioned names")
 ok(szui.hp_label.name ~= "szui.hp_label", "name labels do not reuse old dotted names")
 ok(szui.status.last_echo:find("Unknown", 1, true) ~= nil
    or szui.status.last_echo:find("Waiting", 1, true) ~= nil
    or szui.status.last_echo:find("--", 1, true) ~= nil,
    "status is safe with empty gmcp")
 ok(szui.combat.hidden == true, "combat hidden when not fighting")
-ok(_G.sent_gmcp[1] == szui.SUPPORTS, "init handshake sends Supports.Set")
-ok(_G.sent_gmcp[1]:find("Room 1", 1, true) ~= nil,
-   "Supports.Set includes Room 1 for the generic mapper")
+ok(sent_supports(), "init handshake sends Supports.Set")
+ok(sent_supports(), "Supports.Set includes Room 1 for the generic mapper")
+local saw_hello = false
+for i = 1, #_G.sent_gmcp do
+    if type(_G.sent_gmcp[i]) == "string"
+       and _G.sent_gmcp[i]:find("Core.Hello", 1, true) then
+        saw_hello = true
+    end
+end
+ok(saw_hello, "init handshake also sends Core.Hello")
 
 -- populate vitals (including a missing field)
 gmcp = {
@@ -319,17 +381,20 @@ ok(szui.status.last_echo:find("Holding 10 gold, 181 silver", 1, true) ~= nil,
    "status holding gold/silver")
 ok(szui.status.last_echo:find("Currently standing", 1, true) ~= nil,
    "status position line")
-ok(szui.status.last_echo:find("line-height:", 1, true) ~= nil,
-   "status html sets a looser line-height")
-ok(szui.status.last_echo:find("-qt-line-height-type:2", 1, true) ~= nil,
-   "status html uses Qt fixed line-height")
+ok(type(szui.status_line) == "table" and szui.status_line[1] ~= nil,
+   "status uses a separate label per line")
+ok(szui.status_line[1].y == szui.status_line_y(1), "status line 1 lines up with HP")
+ok(szui.status_line[2].y == szui.status_line[1].y + szui.ROW_PITCH,
+   "status lines use the bar row pitch")
+ok(szui.status_line[4].y == szui.status_line_y(4), "fourth status line is on row 4")
+ok(szui.status_line[5].hidden == true, "fifth status line is hidden when not fighting")
 ok(szui.status.last_style:find("AlignVCenter", 1, true) ~= nil,
-   "status block is vertically centered")
-local idle_lh = szui.status_line_height_px()
-ok(idle_lh == math.floor(((3 * szui.GAUGE_HEIGHT) + (2 * szui.GAUGE_GAP)) / 4),
-   "4-line line-height matches the bar stack")
+   "status line labels are vertically centered")
 ok(szui.combat.hidden == true, "combat still hidden when fighting is nil")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "idle panel stays compact")
+ok(szui.PANEL_HEIGHT == szui.PANEL_PAD_TOP + (4 * szui.GAUGE_HEIGHT)
+   + (3 * szui.GAUGE_GAP) + szui.PANEL_PAD_BOTTOM,
+   "idle height fits four spaced status lines")
 
 -- fighting toggle on
 gmcp.Char.Status.fighting = { name = "a goblin", hp = 75 }
@@ -343,10 +408,12 @@ ok(szui.status.last_echo:find("Currently fighting", 1, true) ~= nil,
    "position fighting")
 ok(szui.status.last_echo:find("Fighting a goblin (75%)", 1, true) ~= nil,
    "fighting line names opponent and percent")
-ok(szui.status.last_echo:find("line-height:" .. tostring(idle_lh) .. "px", 1, true) ~= nil,
-   "fighting keeps the same line-height")
+ok(szui.status_line[5].hidden == false, "fifth status line is shown when fighting")
+ok(szui.status_line[5].y == szui.status_line_y(5),
+   "fighting line sits on the fifth row")
 ok(_G.border_bottom == szui.PANEL_HEIGHT_COMBAT, "panel grows for the combat gauge")
-ok(szui.PANEL_HEIGHT_COMBAT >= (5 * idle_lh) + 28,
+ok(szui.PANEL_HEIGHT_COMBAT == szui.PANEL_PAD_TOP + (5 * szui.GAUGE_HEIGHT)
+   + (4 * szui.GAUGE_GAP) + szui.PANEL_PAD_BOTTOM,
    "combat height fits five spaced status lines")
 
 -- fighting toggle off
@@ -369,13 +436,13 @@ ok(szui.status.last_echo:find("to next level", 1, true) == nil,
 -- handshake + connect event
 _G.sent_gmcp = {}
 szui.on_connect("sysConnectionEvent")
-ok(_G.sent_gmcp[1] == szui.SUPPORTS, "sysConnectionEvent sends Supports.Set")
+ok(sent_supports(), "sysConnectionEvent sends Supports.Set")
 
 _G.sent_gmcp = {}
 szui.on_connect("sysProtocolEnabled", "MSDP")
 ok(#_G.sent_gmcp == 0, "non-GMCP protocol is ignored")
 szui.on_connect("sysProtocolEnabled", "GMCP")
-ok(_G.sent_gmcp[1] == szui.SUPPORTS, "sysProtocolEnabled GMCP sends Supports.Set")
+ok(sent_supports(), "sysProtocolEnabled GMCP sends Supports.Set")
 
 -- show / hide
 szui.hide()
@@ -397,7 +464,7 @@ function leftover:hide()
     self.hidden = true
 end
 Geyser.windowList["szui.old_hp"] = leftover
-szui.event_ids = { 99 }
+szui.event_ids[#szui.event_ids + 1] = 99
 _G.deleted_labels = {}
 _G.killed_events = {}
 szui.destroy()
@@ -411,7 +478,13 @@ for i = 1, #_G.deleted_labels do
 end
 ok(deleted_old, "destroy deletes leftover and current labels")
 ok(Geyser.windowList["szui.old_hp"] == nil, "destroy unregisters leftover windowList entries")
-ok(_G.killed_events[1] == 99, "destroy kills stored anonymous event handlers")
+local saw99 = false
+for i = 1, #_G.killed_events do
+    if _G.killed_events[i] == 99 then
+        saw99 = true
+    end
+end
+ok(saw99, "destroy kills stored anonymous event handlers")
 ok(#szui.event_ids == 0, "destroy clears stored event ids")
 ok(_G.border_bottom == 0, "destroy resets the bottom border")
 
@@ -431,6 +504,49 @@ ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil,
    "reset leaves Moves visible")
 ok(szui.hp.x == 70, "reset keeps bars at x=70")
 
+-- Event handlers must survive install -> reset across two generations
+local ids_after_reset = live_handler_ids()
+ok(#ids_after_reset > 0, "reset registers a new handler generation")
+ok(raise_event("gmcp.Char.Vitals") >= 1, "gmcp.Char.Vitals still fires after reset")
+ok(raise_event("gmcp.Char.Status") >= 1, "gmcp.Char.Status still fires after reset")
+
+gmcp.Char.Vitals = { hp = 7, maxhp = 10, mana = 2, maxmana = 5, moves = 3, maxmoves = 9 }
+local fired = raise_event("gmcp.Char.Vitals")
+ok(fired == 1, "only one generation handles Char.Vitals")
+ok(szui.hp.last_value == 7 and szui.hp.last_max == 10,
+   "handler updates the panel after reset")
+
+local gen1 = {}
+for i = 1, #ids_after_reset do
+    gen1[i] = ids_after_reset[i]
+end
+szui.reset()
+local gen2 = live_handler_ids()
+ok(#gen2 > 0, "second reset registers handlers")
+local overlap = false
+local i, j
+for i = 1, #gen1 do
+    for j = 1, #gen2 do
+        if gen1[i] == gen2[j] then
+            overlap = true
+        end
+    end
+end
+ok(overlap == false, "second generation uses new handler IDs")
+ok(raise_event("gmcp.Char.Vitals") == 1, "only the latest generation fires")
+gmcp.Char.Vitals = { hp = 8, maxhp = 10, mana = 2, maxmana = 5, moves = 3, maxmoves = 9 }
+raise_event("gmcp.Char.Vitals")
+ok(szui.hp.last_value == 8, "second generation still updates the panel")
+gmcp.Char.Status = {
+    name = "Leakfix", level = 60, class = "warrior", race = "human",
+    alignment = 0, gold = 10, silver = 20, exp = 1000, tnl = 1374,
+    position = "standing", fighting = { name = "a goblin", hp = 40 },
+}
+raise_event("gmcp.Char.Status")
+ok(szui.status.last_echo:find("Fighting a goblin (40%)", 1, true) ~= nil,
+   "Status handler shows the fighting line after reset")
+ok(szui.combat.hidden == false, "Status handler shows the combat gauge")
+
 -- Console font: getFont / getFontSize("main"), including a nil fallback
 function getFont(win)
     if _G.fake_font == false then
@@ -447,6 +563,14 @@ end
 
 _G.fake_font = "Bitstream Vera Sans Mono"
 _G.fake_font_size = 14
+if gmcp.Char and gmcp.Char.Status then
+    gmcp.Char.Status.fighting = nil
+    gmcp.Char.Status.position = "standing"
+end
+szui.fighting = false
+if szui.update_status then
+    szui.update_status()
+end
 szui.on_resize()
 ok(szui.font_name == "Bitstream Vera Sans Mono", "uses main console font")
 ok(szui.font_size == 14, "uses the console font size as-is")
@@ -460,7 +584,9 @@ ok(szui.hp_label.last_font == "Bitstream Vera Sans Mono", "setFont on the HP lab
 ok(szui.hp_label.last_font_size == 14, "setFontSize on the HP label")
 ok(szui.hp.text.last_style:find("14pt", 1, true) ~= nil, "gauge text stylesheet is 14pt")
 ok(szui.hp.text.last_echo_align == "c", "gauge numbers stay center-aligned after resize")
-ok(szui.status.last_echo:find("14pt", 1, true) ~= nil, "status html is 14pt")
+ok(szui.status_line[1].last_echo:find("14pt", 1, true) ~= nil
+   or szui.status_line[1].last_style:find("14pt", 1, true) ~= nil,
+   "status line html or stylesheet is 14pt")
 ok(szui.GAUGE_HEIGHT == 28, "gauge height follows the font")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "border follows the new idle height")
 ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil,

@@ -8,22 +8,30 @@ The panel shows:
 - **HP** (red), **Mana** (blue), and **Moves** (green) gauges (~35% of the
   window, starting at x=70px) with bold, centered `4200/4200` captions.
   Labels sit in a left-aligned column at x=10px, just wide enough for
-  "Moves", with an 8px gap before the bars
+  "Moves", with an 8px gap before the bars; the names themselves are
+  plain weight (not bold)
 - Text uses the main console font (`getFont()` / `getFontSize("main")`)
   at the console size (clamped 11–16pt), or a Menlo / Monaco / Consolas /
   DejaVu Sans Mono / monospace stack at 11pt if that API is missing
-- A status box starting just after the bars, left-aligned, ending about
-  20px short of the window edge, with looser line height so the four
-  lines line up with the three bars, in this format:
+- Four status lines in separate labels, on the same row pitch as the
+  bars, starting just after the bars and ending about 20px short of the
+  window edge, in this format:
 
       Guion, elf mage, neutral (-13)
       Level 60 (102507 to next level)
       Holding 237 gold, 3854 silver
       Currently standing
 
-- When you are fighting, a fifth line `Fighting Hassan (85%)` and an opponent
-  health-% gauge under the vitals; the panel grows slightly to fit, then
-  shrinks again when the fight ends so there is no empty strip
+- When you are fighting you should see all of the following, driven by
+  `Char.Status` (with `fighting` as `{ "name": "...", "hp": 85 }`):
+
+      1. The position line becomes `Currently fighting`
+      2. A fifth status line appears: `Fighting Hassan (85%)` (name and
+         remaining hit points as a percent)
+      3. An orange opponent gauge appears under the three vital bars, same
+         width, with a centered caption such as `85%`
+      4. The bottom panel grows one row so the fifth line and gauge fit,
+         then shrinks again when `fighting` is null
 
 On connect it sends:
 

@@ -14,7 +14,7 @@ OUT_PKG = ROOT / "SzramaRom-UI.mpackage"
 PACKAGE_NAME = "SzramaRom-UI"
 AUTHOR = "Ryan Szrama"
 TITLE = "SzramaRom Status Panel"
-VERSION = "1.0.5"
+VERSION = "1.0.6"
 DESCRIPTION = (
     "A bottom status panel for SzramaRom. Shows HP, mana, and moves gauges "
     "plus name, level, race, class, alignment, gold, silver, TNL, position, "
@@ -37,36 +37,6 @@ SCRIPTS = [
         "files": [],
         "events": ["sysLoadEvent"],
         "run": "szui.init()",
-    },
-    {
-        "name": "szui vitals",
-        "files": [],
-        "events": ["gmcp.Char.Vitals"],
-        "run": "if szui and szui.update_vitals then szui.update_vitals() end",
-    },
-    {
-        "name": "szui status",
-        "files": [],
-        "events": ["gmcp.Char.Status"],
-        "run": "if szui and szui.update_status then szui.update_status() end",
-    },
-    {
-        "name": "szui base",
-        "files": [],
-        "events": ["gmcp.Char.Base"],
-        "run": "if szui and szui.update_base then szui.update_base() end",
-    },
-    {
-        "name": "szui connect",
-        "files": [],
-        "events": ["sysConnectionEvent", "sysProtocolEnabled"],
-        "run": "if szui and szui.on_connect then szui.on_connect(...) end",
-    },
-    {
-        "name": "szui resize",
-        "files": [],
-        "events": ["sysWindowResizeEvent", "sysSettingChanged"],
-        "run": "if szui and szui.on_resize then szui.on_resize() end",
     },
 ]
 

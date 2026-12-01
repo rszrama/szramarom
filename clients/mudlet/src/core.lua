@@ -2,7 +2,7 @@
 -- Lua 5.1 compatible (Mudlet's interpreter).
 
 szui = szui or {}
-szui.VERSION = "1.0.5"
+szui.VERSION = "1.0.6"
 szui.SUPPORTS = 'Core.Supports.Set ["Char 1", "Char.Vitals 1", "Char.Status 1", "Room 1"]'
 szui.FONT_FALLBACK = 'Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace'
 szui.FONT_SIZE_FALLBACK = 11
@@ -173,25 +173,16 @@ function szui.update_metrics()
     szui.GAUGE_GAP = 6
     szui.PANEL_PAD_TOP = 8
     szui.PANEL_PAD_BOTTOM = 10
-    -- top + 3 gauges + 2 gaps + bottom; no reserved empty combat strip
-    szui.PANEL_HEIGHT = szui.PANEL_PAD_TOP + (3 * gh) + (2 * szui.GAUGE_GAP)
+    -- Status lines are separate labels on the same row pitch as the bars
+    -- (~1.5x a tight text line). Idle has 4 rows; fighting adds a 5th.
+    szui.ROW_PITCH = gh + szui.GAUGE_GAP
+    szui.STATUS_LINE_COUNT = 4
+    szui.STATUS_LINE_COUNT_COMBAT = 5
+    szui.PANEL_HEIGHT = szui.PANEL_PAD_TOP + (4 * gh) + (3 * szui.GAUGE_GAP)
         + szui.PANEL_PAD_BOTTOM
-    szui.COMBAT_Y = szui.PANEL_PAD_TOP + (3 * gh) + (3 * szui.GAUGE_GAP)
-    szui.PANEL_HEIGHT_COMBAT = szui.COMBAT_Y + gh + szui.PANEL_PAD_BOTTOM
-
-    -- 4 status lines fill the same vertical span as the 3 bars; 5 lines
-    -- (fighting) keep that line height and the combat panel grows if needed.
-    local bar_span = (3 * gh) + (2 * szui.GAUGE_GAP)
-    local line_h = math.floor(bar_span / 4)
-    local min_lh = pt + 6
-    if line_h < min_lh then
-        line_h = min_lh
-    end
-    szui.STATUS_LINE_HEIGHT = line_h
-    local need = (5 * line_h) + 16 + 12
-    if szui.PANEL_HEIGHT_COMBAT < need then
-        szui.PANEL_HEIGHT_COMBAT = need
-    end
+    szui.COMBAT_Y = szui.PANEL_PAD_TOP + (3 * szui.ROW_PITCH)
+    szui.PANEL_HEIGHT_COMBAT = szui.PANEL_PAD_TOP + (5 * gh)
+        + (4 * szui.GAUGE_GAP) + szui.PANEL_PAD_BOTTOM
 
     -- Explicit pixel geometry from a container anchored at x=0.
     -- Label column just wide enough for "Moves" plus an 8px gap (~70px),
@@ -217,30 +208,10 @@ function szui.update_metrics()
 end
 
 
-function szui.status_line_height_px()
-    if type(szui.STATUS_LINE_HEIGHT) == "number" and szui.STATUS_LINE_HEIGHT > 0 then
-        return szui.STATUS_LINE_HEIGHT
-    end
-    local gh = szui.GAUGE_HEIGHT or 26
-    local gap = szui.GAUGE_GAP or 6
-    return math.floor(((3 * gh) + (2 * gap)) / 4)
-end
-
--- Qt rich text: fixed line-height so the 4 lines spread to match the bars.
-function szui.status_html(lines)
-    local family = szui.font_family_css():gsub('"', "'")
-    local size = szui.font_size_css()
-    local lh = szui.status_line_height_px()
-    local parts = {}
-    local i
-    for i = 1, #lines do
-        parts[i] = string.format(
-            '<p style="margin:0; padding:0; color:#eee; font-size:%s; ' ..
-            'font-family:%s; line-height:%dpx; -qt-line-height-type:2;">%s</p>',
-            size, family, lh, lines[i]
-        )
-    end
-    return table.concat(parts)
+function szui.status_line_y(index)
+    local top = szui.PANEL_PAD_TOP or 8
+    local pitch = szui.ROW_PITCH or ((szui.GAUGE_HEIGHT or 26) + (szui.GAUGE_GAP or 6))
+    return top + (index - 1) * pitch
 end
 
 szui.read_console_font()

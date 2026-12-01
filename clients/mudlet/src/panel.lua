@@ -48,7 +48,7 @@ end
 
 function szui.name_label_style()
     return "background-color: transparent; background: none; color: #ffffff; " ..
-        "font-weight: bold; " .. szui.font_css() ..
+        "font-weight: 400; " .. szui.font_css() ..
         " padding: 0; margin: 0; qproperty-alignment: 'AlignVCenter | AlignLeft';"
 end
 
@@ -62,7 +62,7 @@ end
 -- Always re-echo captions after applying fonts or styles.
 function szui.name_label_html(caption)
     return string.format(
-        '<b><span style="color: #ffffff; font-size: %s; font-family: %s;">%s</span></b>',
+        '<span style="color: #ffffff; font-size: %s; font-family: %s;">%s</span>',
         szui.font_size_css(),
         szui.font_family_css():gsub('"', "'"),
         caption
@@ -104,7 +104,12 @@ function szui.raise_foreground()
     up(szui.mana)
     up(szui.moves)
     up(szui.combat)
-    up(szui.status)
+    local i
+    if type(szui.status_line) == "table" then
+        for i = 1, 5 do
+            up(szui.status_line[i])
+        end
+    end
     -- Name labels last so a 100% background label cannot cover them.
     szui.echo_name_labels()
 end
@@ -120,13 +125,19 @@ function szui.apply_fonts()
     if szui.moves_label and szui.moves_label.setStyleSheet then
         szui.moves_label:setStyleSheet(szui.name_label_style())
     end
-    if szui.status and szui.status.setStyleSheet then
-        szui.status:setStyleSheet(szui.status_style())
+    if type(szui.status_line) == "table" then
+        local i
+        for i = 1, 5 do
+            local line = szui.status_line[i]
+            if line and line.setStyleSheet then
+                line:setStyleSheet(szui.status_style())
+            end
+            try_set_font(line)
+        end
     end
     try_set_font(szui.hp_label)
     try_set_font(szui.mana_label)
     try_set_font(szui.moves_label)
-    try_set_font(szui.status)
     local function style_gauge(gauge)
         if not gauge then
             return
@@ -191,11 +202,18 @@ function szui.apply_layout()
     szui.place_gauge_text(szui.moves)
     szui.place_gauge_text(szui.combat)
 
-    local sh = height - 12
-    if sh < 1 then
-        sh = 1
+    local i
+    if type(szui.status_line) == "table" then
+        for i = 1, 5 do
+            place(
+                szui.status_line[i],
+                szui.STATUS_X,
+                szui.status_line_y(i),
+                szui.STATUS_WIDTH,
+                szui.GAUGE_HEIGHT
+            )
+        end
     end
-    place(szui.status, szui.STATUS_X, 6, szui.STATUS_WIDTH, sh)
     szui.raise_foreground()
 end
 
@@ -259,6 +277,70 @@ local function make_name_label(part, y, caption, parent)
     return label
 end
 
+
+local function make_status_line(index, parent)
+    local label = Geyser.Label:new({
+        name = szui.widget_name("status_" .. tostring(index)),
+        x = szui.STATUS_X,
+        y = szui.status_line_y(index),
+        width = szui.STATUS_WIDTH,
+        height = szui.GAUGE_HEIGHT,
+        fgColor = "#eeeeee",
+    }, parent)
+    if label.setStyleSheet then
+        label:setStyleSheet(szui.status_style())
+    end
+    try_set_font(label)
+    return label
+end
+
+function szui.set_status_lines(lines)
+    lines = lines or {}
+    if type(szui.status_line) ~= "table" then
+        return
+    end
+    local texts = {}
+    local i
+    for i = 1, 5 do
+        local label = szui.status_line[i]
+        local text = lines[i]
+        if type(text) == "string" and text ~= "" then
+            texts[#texts + 1] = text
+            if label then
+                if label.setStyleSheet then
+                    label:setStyleSheet(szui.status_style())
+                end
+                try_set_font(label)
+                if label.echo then
+                    label:echo(string.format(
+                        '<span style="color: #eee; font-size: %s; font-family: %s;">%s</span>',
+                        szui.font_size_css(),
+                        szui.font_family_css():gsub('"', "'"),
+                        text
+                    ), "white", "l")
+                end
+                if label.show then
+                    label:show()
+                end
+            end
+        elseif label then
+            if label.echo then
+                label:echo("")
+            end
+            if label.hide then
+                label:hide()
+            end
+        end
+    end
+    -- Record used by the harness and by apply_fonts refresh checks.
+    szui.status = szui.status or {}
+    szui.status.last_echo = table.concat(texts, "\n")
+    szui.status.last_style = szui.status_style()
+    szui.status.x = szui.STATUS_X
+    szui.status.width = szui.STATUS_WIDTH
+    szui.status.y = szui.status_line_y(1)
+end
+
 -- Hide and delete any leftover SzramaRom UI from a previous install/session.
 function szui.kill_event_handlers()
     local ids = szui.event_ids
@@ -303,7 +385,12 @@ function szui.destroy()
     remember(szui.mana)
     remember(szui.moves)
     remember(szui.combat)
-    remember(szui.status)
+    if type(szui.status_line) == "table" then
+        local i
+        for i = 1, 5 do
+            remember(szui.status_line[i])
+        end
+    end
     remember(szui.bg)
     remember(szui.box)
 
@@ -356,6 +443,7 @@ function szui.destroy()
     szui.mana = nil
     szui.moves = nil
     szui.combat = nil
+    szui.status_line = nil
     szui.status = nil
     szui.bg = nil
     szui.box = nil
@@ -431,19 +519,14 @@ function szui.create()
     paint_gauge(szui.mana, "#1565c0", "#0d2f5a")
     paint_gauge(szui.moves, "#9ccc65", "#3d4c1f")
 
-    szui.status = Geyser.Label:new({
-        name = szui.widget_name("status"),
-        x = szui.STATUS_X,
-        y = 6,
-        width = szui.STATUS_WIDTH,
-        height = szui.PANEL_HEIGHT - 12,
-        fgColor = "#eeeeee",
-        color = "#1a1a1a",
-    }, szui.box)
-    if szui.status.setStyleSheet then
-        szui.status:setStyleSheet(szui.status_style())
+    szui.status_line = {}
+    do
+        local i
+        for i = 1, 5 do
+            szui.status_line[i] = make_status_line(i, szui.box)
+        end
     end
-    try_set_font(szui.status)
+    szui.set_status_lines({"Waiting for GMCP..."})
 
     szui.combat = Geyser.Gauge:new({
         name = szui.widget_name("combat"),
@@ -461,9 +544,7 @@ function szui.create()
     szui.set_gauge(szui.hp, 0, 0)
     szui.set_gauge(szui.mana, 0, 0)
     szui.set_gauge(szui.moves, 0, 0)
-    if szui.status.echo then
-        szui.status:echo("<font color='#888'>Waiting for GMCP...</font>")
-    end
+    szui.register_handlers()
     return szui.box
 end
 
@@ -557,4 +638,5 @@ function szui.reset()
     if szui.refresh then
         szui.refresh()
     end
+    szui.handshake()
 end
