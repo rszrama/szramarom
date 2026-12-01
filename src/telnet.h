@@ -66,6 +66,9 @@ char *telcmds[] = {
 #define	TELOPT_SNDLOC	23	/* send location */
 #define	TELOPT_TTYPE	24	/* terminal type */
 #define	TELOPT_EOR	25	/* end or record */
+#define TELOPT_COMPRESS	85	/* MCCP v1 (not implemented) */
+#define TELOPT_COMPRESS2	86	/* MCCP v2 */
+#define TELOPT_GMCP	201	/* GMCP (reserved for later) */
 #define TELOPT_EXOPL	255	/* extended-options-list */
 
 #ifdef TELOPTS

@@ -450,6 +450,8 @@ struct    descriptor_data
     void *      pEdit;         /* OLC */
     char **     pString;       /* OLC */
     int         editor;        /* OLC */
+    void *      out_compress;      /* z_stream *; NULL if not compressing */
+    unsigned char * out_compress_buf;
 };
 
 
@@ -2432,7 +2434,7 @@ void     act_new             args( ( const char *format, CHAR_DATA *ch,
 void     printf_to_char      args( ( CHAR_DATA *, char *, ... ) );
 void     printf_to_desc      args( ( DESCRIPTOR_DATA *, char *, ... ) );
 void     bugf                args( ( char *, ... ) );
-bool     write_to_descriptor args( ( int desc, char *txt, int length ) );
+bool     write_to_descriptor args( ( DESCRIPTOR_DATA *d, char *txt, int length ) );
 
 /* db.c */
 void     reset_area          args( ( AREA_DATA * pArea ) );        /* OLC */

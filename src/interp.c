@@ -116,6 +116,7 @@ const struct cmd_type cmd_table[] = {
 /*  {"bug",       do_bug,       POS_DEAD,     0, LOG_NORMAL, 1}, */
     {"board",     do_board,     POS_SLEEPING, 0, LOG_NORMAL, 1},
     {"commands",  do_commands,  POS_DEAD,     0, LOG_NORMAL, 1},
+    {"compress",  do_compress,  POS_DEAD,     0, LOG_NORMAL, 1},
     {"compare",   do_compare,   POS_RESTING,  0, LOG_NORMAL, 1},
     {"consider",  do_consider,  POS_RESTING,  0, LOG_NORMAL, 1},
     {"count",     do_count,     POS_SLEEPING, 0, LOG_NORMAL, 1},
