@@ -5,9 +5,9 @@ function szui.update_vitals()
         return
     end
     local v = szui.char_table("Vitals")
-    szui.set_gauge(szui.hp, v.hp, v.maxhp, "HP")
-    szui.set_gauge(szui.mana, v.mana, v.maxmana, "Mana")
-    szui.set_gauge(szui.moves, v.moves, v.maxmoves, "Moves")
+    szui.set_gauge(szui.hp, v.hp, v.maxhp)
+    szui.set_gauge(szui.mana, v.mana, v.maxmana)
+    szui.set_gauge(szui.moves, v.moves, v.maxmoves)
 end
 
 function szui.status_identity(s, b)
@@ -78,8 +78,12 @@ function szui.update_status()
         szui.hide_combat()
     end
 
-    local html = "<font color='#eee' style='font-size: 14px;'>" ..
-        table.concat(lines, "<br>") .. "</font>"
+    local html = string.format(
+        "<font color='#eee' style='font-size: %s; font-family: %s;'>%s</font>",
+        szui.font_size_css(),
+        szui.font_family_css():gsub('"', "'"),
+        table.concat(lines, "<br>")
+    )
     if szui.status and szui.status.echo then
         szui.status:echo(html)
     end

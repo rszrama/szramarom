@@ -14,7 +14,7 @@ OUT_PKG = ROOT / "SzramaRom-UI.mpackage"
 PACKAGE_NAME = "SzramaRom-UI"
 AUTHOR = "Ryan Szrama"
 TITLE = "SzramaRom Status Panel"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 DESCRIPTION = (
     "A bottom status panel for SzramaRom. Shows HP, mana, and moves gauges "
     "plus name, level, race, class, alignment, gold, silver, TNL, position, "
@@ -65,8 +65,8 @@ SCRIPTS = [
     {
         "name": "szui resize",
         "files": [],
-        "events": ["sysWindowResizeEvent"],
-        "run": "if szui and szui.apply_layout then szui.apply_layout() end",
+        "events": ["sysWindowResizeEvent", "sysSettingChanged"],
+        "run": "if szui and szui.on_resize then szui.on_resize() end",
     },
 ]
 

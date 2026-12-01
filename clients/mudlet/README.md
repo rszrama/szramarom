@@ -5,9 +5,13 @@ console and the right-hand mapper free.
 
 The panel shows:
 
-- **HP** (red), **Mana** (blue), and **Moves** (green) gauges with bold
-  `HP 4200/4200`-style captions, about 56% of the panel width
-- A status box (~40% width) in this format:
+- **HP** (red), **Mana** (blue), and **Moves** (green) gauges (~40% width)
+  with bold, centered `4200/4200` captions. Labels sit in a fixed column
+  (~8%) to the left of the bars, in the same font
+- Text uses the main console font (`getFont()` / `getFontSize("main")`)
+  at the console size + 2pt (clamped), or a Menlo / Monaco / Consolas /
+  DejaVu Sans Mono / monospace stack at 12pt (~16px) if that API is missing
+- A status box starting just after the bars (~47% width) in this format:
 
       Guion, elf mage, neutral (-13)
       Level 60 (102507 to next level)

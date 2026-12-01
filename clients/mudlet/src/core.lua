@@ -2,10 +2,18 @@
 -- Lua 5.1 compatible (Mudlet's interpreter).
 
 szui = szui or {}
-szui.VERSION = "1.0.1"
-szui.PANEL_HEIGHT = 110
-szui.PANEL_HEIGHT_COMBAT = 140
+szui.VERSION = "1.0.2"
 szui.SUPPORTS = 'Core.Supports.Set ["Char 1", "Char.Vitals 1", "Char.Status 1", "Room 1"]'
+szui.FONT_FALLBACK = 'Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace'
+szui.FONT_SIZE_FALLBACK = 12
+szui.FONT_SIZE_MIN = 12
+szui.FONT_SIZE_MAX = 22
+szui.LABEL_X = "1%"
+szui.LABEL_WIDTH = "8%"
+szui.GAUGE_X = "10%"
+szui.GAUGE_WIDTH = "40%"
+szui.STATUS_X = "52%"
+szui.STATUS_WIDTH = "47%"
 
 function szui.num(value, default)
     if type(value) == "number" then
@@ -66,3 +74,90 @@ end
 function szui.char_table(name)
     return szui.get(gmcp, "Char", name) or {}
 end
+
+-- Call a Mudlet UI function if it exists; return nil on error or a missing API.
+function szui.call_ui(fn, ...)
+    if type(fn) ~= "function" then
+        return nil
+    end
+    local ok, result = pcall(fn, ...)
+    if ok then
+        return result
+    end
+    return nil
+end
+
+function szui.read_console_font()
+    local name = szui.call_ui(getFont, "main")
+    if type(name) ~= "string" or name == "" then
+        name = szui.call_ui(getFont)
+    end
+    if type(name) ~= "string" or name == "" then
+        name = nil
+    end
+
+    local size = szui.call_ui(getFontSize, "main")
+    if type(size) ~= "number" then
+        size = szui.call_ui(getFontSize)
+    end
+    if type(size) == "number" and size > 0 then
+        size = math.floor(size + 2)
+    else
+        size = szui.FONT_SIZE_FALLBACK
+    end
+    if size < szui.FONT_SIZE_MIN then
+        size = szui.FONT_SIZE_MIN
+    end
+    if size > szui.FONT_SIZE_MAX then
+        size = szui.FONT_SIZE_MAX
+    end
+
+    szui.font_name = name
+    szui.font_size = size
+    szui.update_metrics()
+    return name, size
+end
+
+function szui.font_family_css()
+    local fallback = szui.FONT_FALLBACK
+    local name = szui.font_name
+    if type(name) ~= "string" or name == "" then
+        return fallback
+    end
+    local safe = name:gsub('"', "")
+    return '"' .. safe .. '", ' .. fallback
+end
+
+function szui.font_size_css()
+    return tostring(szui.font_size or szui.FONT_SIZE_FALLBACK) .. "pt"
+end
+
+function szui.font_css()
+    return string.format(
+        "font-family: %s; font-size: %s;",
+        szui.font_family_css(),
+        szui.font_size_css()
+    )
+end
+
+function szui.update_metrics()
+    local pt = szui.font_size or szui.FONT_SIZE_FALLBACK
+    local gh = pt + 14
+    if gh < 26 then
+        gh = 26
+    end
+    if gh > 40 then
+        gh = 40
+    end
+    szui.GAUGE_HEIGHT = gh
+    szui.GAUGE_GAP = 6
+    szui.PANEL_PAD_TOP = 8
+    szui.PANEL_PAD_BOTTOM = 10
+    -- top + 3 gauges + 2 gaps + bottom; no reserved empty combat strip
+    szui.PANEL_HEIGHT = szui.PANEL_PAD_TOP + (3 * gh) + (2 * szui.GAUGE_GAP)
+        + szui.PANEL_PAD_BOTTOM
+    szui.COMBAT_Y = szui.PANEL_PAD_TOP + (3 * gh) + (3 * szui.GAUGE_GAP)
+    szui.PANEL_HEIGHT_COMBAT = szui.COMBAT_Y + gh + szui.PANEL_PAD_BOTTOM
+end
+
+szui.read_console_font()
