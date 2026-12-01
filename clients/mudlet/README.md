@@ -5,9 +5,18 @@ console and the right-hand mapper free.
 
 The panel shows:
 
-- **HP** (red), **Mana** (blue), and **Moves** (green) gauges with `cur/max` text
-- Name, level, race, class, alignment, gold, silver, TNL, and position
-- When you are fighting: opponent name and a health-% gauge (hidden otherwise)
+- **HP** (red), **Mana** (blue), and **Moves** (green) gauges with bold
+  `HP 4200/4200`-style captions, about 56% of the panel width
+- A status box (~40% width) in this format:
+
+      Guion, elf mage, neutral (-13)
+      Level 60 (102507 to next level)
+      Holding 237 gold, 3854 silver
+      Currently standing
+
+- When you are fighting, a fifth line `Fighting Hassan (85%)` and an opponent
+  health-% gauge under the vitals; the panel grows slightly to fit, then
+  shrinks again when the fight ends so there is no empty strip
 
 On connect it sends:
 

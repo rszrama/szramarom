@@ -106,7 +106,7 @@ dofile(src_dir .. "alias.lua")
 dofile(src_dir .. "init.lua")
 
 ok(szui ~= nil, "szui namespace exists")
-ok(szui.VERSION == "1.0.0", "version set")
+ok(szui.VERSION == "1.0.1", "version set")
 
 -- helpers are nil-safe
 ok(szui.num(nil) == 0, "num(nil) -> 0")
@@ -119,16 +119,16 @@ ok(szui.get({Char = {Vitals = {hp = 4}}}, "Char", "Vitals", "hp") == 4,
    "get() walks tables")
 ok(szui.get({Char = {}}, "Char", "Vitals", "hp") == nil,
    "get() stops on missing child")
-ok(szui.align_text(500):find("good", 1, true) ~= nil, "alignment good")
-ok(szui.align_text(-400):find("evil", 1, true) ~= nil, "alignment evil")
-ok(szui.align_text(0):find("neutral", 1, true) ~= nil, "alignment neutral")
+ok(szui.align_text(500) == "good (500)", "alignment good (n)")
+ok(szui.align_text(-400) == "evil (-400)", "alignment evil (n)")
+ok(szui.align_text(-13) == "neutral (-13)", "alignment neutral (n)")
 
 -- init with no gmcp tables yet
 gmcp = {}
 szui.init()
 ok(szui.ready == true, "init creates the panel")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "bottom border reserved")
-ok(szui.hp.last_text:find("0/0", 1, true) ~= nil, "empty vitals render 0/0")
+ok(szui.hp.last_text:find("HP 0/0", 1, true) ~= nil, "empty vitals render HP 0/0")
 ok(szui.status.last_echo:find("Unknown", 1, true) ~= nil
    or szui.status.last_echo:find("Waiting", 1, true) ~= nil
    or szui.status.last_echo:find("--", 1, true) ~= nil,
@@ -146,10 +146,11 @@ gmcp = {
 }
 szui.update_vitals()
 ok(szui.hp.last_value == 20 and szui.hp.last_max == 40, "hp 20/40")
-ok(szui.hp.last_text:find("20/40", 1, true) ~= nil, "hp text 20/40")
+ok(szui.hp.last_text:find("HP 20/40", 1, true) ~= nil, "hp text HP 20/40")
 ok(szui.mana.last_value == 8 and szui.mana.last_max == 10, "mana 8/10")
+ok(szui.mana.last_text:find("Mana 8/10", 1, true) ~= nil, "mana text Mana 8/10")
 ok(szui.moves.last_value == 0, "missing moves treated as 0")
-ok(szui.moves.last_text:find("0/0", 1, true) ~= nil, "missing moves text 0/0")
+ok(szui.moves.last_text:find("Moves 0/0", 1, true) ~= nil, "missing moves text Moves 0/0")
 
 -- status, not fighting (fighting = nil)
 gmcp.Char.Base = {
@@ -162,39 +163,47 @@ gmcp.Char.Status = {
     position = "standing", fighting = nil,
 }
 szui.update_status()
-ok(szui.status.last_echo:find("Leakfix", 1, true) ~= nil, "status shows name")
-ok(szui.status.last_echo:find("Level 60 human warrior", 1, true) ~= nil,
-   "status shows level/race/class")
-ok(szui.status.last_echo:find("Gold 10", 1, true) ~= nil, "status shows gold")
-ok(szui.status.last_echo:find("TNL 500", 1, true) ~= nil, "status shows TNL")
-ok(szui.status.last_echo:find("standing", 1, true) ~= nil, "status shows position")
+ok(szui.status.last_echo:find("Leakfix, human warrior, neutral (0)", 1, true) ~= nil,
+   "status identity line")
+ok(szui.status.last_echo:find("Level 60 (500 to next level)", 1, true) ~= nil,
+   "status level and tnl")
+ok(szui.status.last_echo:find("Holding 10 gold, 181 silver", 1, true) ~= nil,
+   "status holding gold/silver")
+ok(szui.status.last_echo:find("Currently standing", 1, true) ~= nil,
+   "status position line")
 ok(szui.combat.hidden == true, "combat still hidden when fighting is nil")
+ok(_G.border_bottom == szui.PANEL_HEIGHT, "idle panel stays compact")
 
 -- fighting toggle on
 gmcp.Char.Status.fighting = { name = "a goblin", hp = 75 }
 gmcp.Char.Status.position = "fighting"
 szui.update_status()
 ok(szui.combat.hidden == false, "combat shown when fighting")
-ok(szui.combat_label.hidden == false, "combat label shown")
-ok(szui.combat_label.last_echo:find("a goblin", 1, true) ~= nil,
-   "combat label has opponent name")
 ok(szui.combat.last_value == 75 and szui.combat.last_max == 100,
    "combat gauge is health percent")
-ok(szui.status.last_echo:find("fighting", 1, true) ~= nil, "position fighting")
+ok(szui.combat.last_text:find("75%", 1, true) ~= nil, "combat gauge text is percent")
+ok(szui.status.last_echo:find("Currently fighting", 1, true) ~= nil,
+   "position fighting")
+ok(szui.status.last_echo:find("Fighting a goblin (75%)", 1, true) ~= nil,
+   "fighting line names opponent and percent")
+ok(_G.border_bottom == szui.PANEL_HEIGHT_COMBAT, "panel grows for the combat gauge")
 
 -- fighting toggle off
 gmcp.Char.Status.fighting = nil
 gmcp.Char.Status.position = "standing"
 szui.update_status()
 ok(szui.combat.hidden == true, "combat hidden again when fight ends")
+ok(_G.border_bottom == szui.PANEL_HEIGHT, "panel shrinks when the fight ends")
 
 -- Base-only update (Status missing some fields)
 gmcp.Char.Status = {}
 szui.update_base()
-ok(szui.status.last_echo:find("Leakfix", 1, true) ~= nil,
+ok(szui.status.last_echo:find("Leakfix, human warrior, neutral (0)", 1, true) ~= nil,
    "base name used when status is empty")
 ok(szui.status.last_echo:find("Level 60", 1, true) ~= nil,
    "base level used when status is empty")
+ok(szui.status.last_echo:find("to next level", 1, true) == nil,
+   "tnl omitted when not present")
 
 -- handshake + connect event
 _G.sent_gmcp = {}

@@ -5,9 +5,32 @@ function szui.update_vitals()
         return
     end
     local v = szui.char_table("Vitals")
-    szui.set_gauge(szui.hp, v.hp, v.maxhp)
-    szui.set_gauge(szui.mana, v.mana, v.maxmana)
-    szui.set_gauge(szui.moves, v.moves, v.maxmoves)
+    szui.set_gauge(szui.hp, v.hp, v.maxhp, "HP")
+    szui.set_gauge(szui.mana, v.mana, v.maxmana, "Mana")
+    szui.set_gauge(szui.moves, v.moves, v.maxmoves, "Moves")
+end
+
+function szui.status_identity(s, b)
+    local name = szui.str(s.name, szui.str(b.name, "Unknown"))
+    local class = szui.str(s.class, szui.str(b.class, "--"))
+    local race = szui.str(s.race, szui.str(b.race, "--"))
+    local align = s.alignment
+    if align == nil then
+        align = b.alignment
+    end
+    local ident = name
+    local detail = {}
+    if race ~= "--" then
+        table.insert(detail, race)
+    end
+    if class ~= "--" then
+        table.insert(detail, class)
+    end
+    if #detail > 0 then
+        ident = ident .. ", " .. table.concat(detail, " ")
+    end
+    ident = ident .. ", " .. szui.align_text(align)
+    return ident
 end
 
 function szui.update_status()
@@ -16,43 +39,49 @@ function szui.update_status()
     end
     local s = szui.char_table("Status")
     local b = szui.char_table("Base")
-    local name = szui.str(s.name, szui.str(b.name, "Unknown"))
+    local ident = szui.status_identity(s, b)
     local level = szui.num(s.level, szui.num(b.level, 0))
-    local class = szui.str(s.class, szui.str(b.class, "--"))
-    local race = szui.str(s.race, szui.str(b.race, "--"))
-    local align = s.alignment
-    if align == nil then
-        align = b.alignment
-    end
     local gold = szui.num(s.gold, 0)
     local silver = szui.num(s.silver, 0)
-    local tnl = s.tnl
-    local tnl_text
-    if tnl == nil then
-        tnl_text = "--"
-    else
-        tnl_text = tostring(szui.num(tnl, 0))
-    end
     local position = szui.str(s.position, "--")
-
-    local html = string.format(
-        "<font color='#eee'><b>%s</b><br>" ..
-        "Level %d %s %s<br>" ..
-        "Alignment %s<br>" ..
-        "Gold %d  Silver %d<br>" ..
-        "TNL %s  %s</font>",
-        name, level, race, class, szui.align_text(align),
-        gold, silver, tnl_text, position
-    )
-    if szui.status and szui.status.echo then
-        szui.status:echo(html)
+    local level_line
+    if s.tnl == nil and b.tnl == nil then
+        level_line = string.format("Level %d", level)
+    else
+        local tnl = s.tnl
+        if tnl == nil then
+            tnl = b.tnl
+        end
+        level_line = string.format("Level %d (%d to next level)", level, szui.num(tnl, 0))
     end
+
+    local lines = {
+        ident,
+        level_line,
+        string.format("Holding %d gold, %d silver", gold, silver),
+        "Currently " .. position,
+    }
 
     local fighting = s.fighting
     if type(fighting) == "table" then
-        szui.show_combat(fighting.name, fighting.hp)
+        local opp = szui.str(fighting.name, "someone")
+        local pct = szui.num(fighting.hp, 0)
+        if pct < 0 then
+            pct = 0
+        end
+        if pct > 100 then
+            pct = 100
+        end
+        table.insert(lines, string.format("Fighting %s (%d%%)", opp, pct))
+        szui.show_combat(opp, pct)
     else
         szui.hide_combat()
+    end
+
+    local html = "<font color='#eee' style='font-size: 14px;'>" ..
+        table.concat(lines, "<br>") .. "</font>"
+    if szui.status and szui.status.echo then
+        szui.status:echo(html)
     end
 end
 

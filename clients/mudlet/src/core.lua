@@ -2,8 +2,9 @@
 -- Lua 5.1 compatible (Mudlet's interpreter).
 
 szui = szui or {}
-szui.VERSION = "1.0.0"
-szui.PANEL_HEIGHT = 140
+szui.VERSION = "1.0.1"
+szui.PANEL_HEIGHT = 110
+szui.PANEL_HEIGHT_COMBAT = 140
 szui.SUPPORTS = 'Core.Supports.Set ["Char 1", "Char.Vitals 1", "Char.Status 1", "Room 1"]'
 
 function szui.num(value, default)
@@ -59,7 +60,7 @@ function szui.align_text(value)
     else
         word = "neutral"
     end
-    return string.format("%d (%s)", n, word)
+    return string.format("%s (%d)", word, n)
 end
 
 function szui.char_table(name)
