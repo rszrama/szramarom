@@ -100,6 +100,7 @@ typedef struct    ban_data         BAN_DATA;
 typedef struct    buf_type         BUFFER;
 typedef struct    char_data        CHAR_DATA;
 typedef struct    descriptor_data  DESCRIPTOR_DATA;
+typedef struct    gmcp_data        GMCP_DATA;
 typedef struct    exit_data        EXIT_DATA;
 typedef struct    extra_descr_data EXTRA_DESCR_DATA;
 typedef struct    help_data        HELP_DATA;
@@ -452,6 +453,7 @@ struct    descriptor_data
     int         editor;        /* OLC */
     void *      out_compress;      /* z_stream *; NULL if not compressing */
     unsigned char * out_compress_buf;
+    GMCP_DATA * gmcp;              /* NULL until the client does IAC DO GMCP */
 };
 
 

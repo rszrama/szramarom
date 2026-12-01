@@ -43,6 +43,7 @@
 
 #include "recycle.h"
 #include "mccp.h"
+#include "gmcp.h"
 
 
 /* stuff for recycling ban structures */
@@ -126,6 +127,7 @@ void free_descriptor (DESCRIPTOR_DATA * d)
         return;
 
     end_mccp (d);
+    end_gmcp (d);
     free_string (d->host);
     free_mem (d->outbuf, d->outsize);
     free_showstr (d);

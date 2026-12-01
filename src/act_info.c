@@ -41,6 +41,7 @@
 
 #ifndef INCMERCH
 #include "merc.h"
+#include "gmcp.h"
 #define INCMERCH
 #endif
 
@@ -1124,6 +1125,11 @@ void do_look (CHAR_DATA * ch, char *argument)
     if (arg1[0] == '\0' || !str_cmp (arg1, "auto"))
     {
         /* 'look' or 'look auto' */
+        /* Enter already sends Room.Info from char_to_room; a typed
+         * look (empty arg) refreshes it for the mapper. */
+        if (arg1[0] == '\0')
+            gmcp_room_info (ch);
+
         sprintf(buf, "{Y%s{x", ch->in_room->name);
         send_to_char(buf, ch);
 

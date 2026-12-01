@@ -52,6 +52,7 @@
 
 #ifndef INCMERCH
 #include "merc.h"
+#include "gmcp.h"
 #define INCMERCH
 #endif
 
@@ -808,6 +809,7 @@ void nanny (DESCRIPTOR_DATA * d, char *argument)
 
             act ("$n has entered the game.", ch, NULL, NULL, TO_ROOM);
             do_function (ch, &do_look, "auto");
+            gmcp_snapshot (d);
 
             wiznet ("$N has left real life behind.", ch, NULL,
                     WIZ_LOGINS, WIZ_SITES, get_trust (ch));
