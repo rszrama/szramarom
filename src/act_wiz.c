@@ -44,6 +44,7 @@
 #define INCMERCH
 #endif
 #include "mccp.h"
+#include "gmcp.h"
 
 #include "interp.h"
 #include "recycle.h"
@@ -2271,6 +2272,7 @@ void do_switch (CHAR_DATA * ch, char *argument)
     victim->comm = ch->comm;
     victim->lines = ch->lines;
     send_to_char ("Ok.\n\r", victim);
+    gmcp_snapshot (victim->desc);
     return;
 }
 
@@ -2304,6 +2306,7 @@ void do_return (CHAR_DATA * ch, char *argument)
     ch->desc->character = ch->desc->original;
     ch->desc->original = NULL;
     ch->desc->character->desc = ch->desc;
+    gmcp_snapshot (ch->desc);
     ch->desc = NULL;
     return;
 }
@@ -4618,6 +4621,8 @@ void do_copyover (CHAR_DATA * ch, char *argument)
              * is re-offered in copyover_recover. */
             if (d->out_compress != NULL)
                 end_mccp_and_notify (d);
+            if (d->gmcp != NULL)
+                end_gmcp_and_notify (d);
         }
     }
 
@@ -4687,6 +4692,7 @@ void copyover_recover (void)
         d = new_descriptor ();
         d->descriptor = desc;
         offer_mccp (d);
+        offer_gmcp (d);
 
         d->host = str_dup (host);
         d->next = descriptor_list;
@@ -4723,6 +4729,7 @@ void copyover_recover (void)
             do_look (d->character, "auto");
             act ("$n materializes!", d->character, NULL, NULL, TO_ROOM);
             d->connected = CON_PLAYING;
+            gmcp_snapshot (d);
 
             if (d->character->pet != NULL)
             {

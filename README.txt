@@ -28,3 +28,7 @@ The optional --builder-checks flag enables boot-time builder diagnostics
 (non-reciprocal exit warnings from fix_exits, and reset "Check Levels"
 reports). These are off by default; use them in a non-production
 environment. The flag may appear before or after the port number.
+
+The server speaks MCCP v2 (see -- or just connect with Mudlet) and GMCP
+for client panels and the automapper.  Packages, message format, and
+Mudlet mapper setup are in doc/gmcp.txt.

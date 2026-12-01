@@ -8,8 +8,8 @@
  *  is sent uncompressed.  MCCP v1 (option 85) is not implemented.
  *
  *  process_telnet() strips IAC sequences from the input buffer so that
- *  a later GMCP (option 201) handler can hook telnet_option() /
- *  telnet_subneg() without touching the command parser.  Password
+ *  GMCP (option 201) is handled in gmcp.c via telnet_option() /
+ *  telnet_subneg().  Password
  *  echo (IAC WILL/WONT ECHO) is left alone.
  ***************************************************************************/
 
@@ -31,6 +31,7 @@
 #include "interp.h"
 #include "telnet.h"
 #include "mccp.h"
+#include "gmcp.h"
 #if defined(unix)
 #include <zlib.h>
 #endif
@@ -277,11 +278,7 @@ static void telnet_option (DESCRIPTOR_DATA * d, int command, int option)
             break;
 
         case TELOPT_GMCP:
-            /* Placeholder: decline until GMCP is implemented. */
-            if (command == DO)
-                telnet_reply (d, WONT, TELOPT_GMCP);
-            else if (command == WILL)
-                telnet_reply (d, DONT, TELOPT_GMCP);
+            gmcp_handle_option (d, command);
             break;
 
         default:
@@ -293,14 +290,11 @@ static void telnet_option (DESCRIPTOR_DATA * d, int command, int option)
     }
 }
 
-/* GMCP (and other) subnegotiations hook here later.  Ignored for now. */
 static void telnet_subneg (DESCRIPTOR_DATA * d, int option,
                            unsigned char *data, int length)
 {
-    (void) d;
-    (void) option;
-    (void) data;
-    (void) length;
+    if (option == TELOPT_GMCP)
+        gmcp_handle_subneg (d, data, length);
 }
 
 /*

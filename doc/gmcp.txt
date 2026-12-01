@@ -1,0 +1,99 @@
+GMCP (Generic Mud Communication Protocol)
+=========================================
+
+SzramaRom speaks GMCP (telnet option 201) so clients such as Mudlet can
+drive status panels and the generic automapper.  Compression (MCCP v2)
+is independent: if the client also negotiates COMPRESS2, GMCP payloads
+are sent on the compressed stream.
+
+The server offers IAC WILL GMCP on connect.  After the client replies
+IAC DO GMCP, it may send:
+
+    Core.Hello { "client": "Mudlet", "version": "4.x" }
+    Core.Supports.Set [ "Char 1", "Char.Vitals 1", "Room 1", "Room.Info 1" ]
+    Core.Supports.Add  [ "Char.Status 1" ]
+    Core.Supports.Remove [ "Char.Status 1" ]
+
+Until a Core.Supports.Set arrives, the server sends every package it
+implements.  After Set, a message is sent only if that package (or its
+parent, e.g. "Char" for "Char.Vitals") is in the support list.  The
+list is kept on the descriptor and freed when the connection closes.
+
+
+Packages sent by the server
+---------------------------
+
+Char.Base   (once at login, and again after copyover renegotiation or
+            when an immortal switches into / returns from a mobile)
+
+    { "name": "Leakfix", "class": "warrior", "race": "human",
+      "gender": "male", "level": 60 }
+
+Char.Vitals (whenever hp, mana, or moves change; at most once per pulse)
+
+    { "hp": 20, "maxhp": 20, "mana": 80, "maxmana": 100,
+      "moves": 100, "maxmoves": 100 }
+
+Char.Status (whenever level, money, exp/tnl, position, or fighting
+            changes; at most once per pulse)
+
+    { "name": "Leakfix", "level": 60, "class": "warrior", "race": "human",
+      "alignment": 0, "gold": 0, "silver": 181, "exp": 1000, "tnl": 500,
+      "position": "standing",
+      "fighting": { "name": "a goblin", "hp": 75 } }
+
+    "fighting" is null when the character is not in combat.  "hp" under
+    fighting is the opponent's current hit points as a percentage.
+
+Room.Info   (on every room change, and when the player types "look")
+
+    { "num": 3001,
+      "name": "The Temple Of Mota",
+      "area": "Midgaard",
+      "environment": "inside",
+      "exits": { "n": 3054, "s": 3005, "u": 3700 } }
+
+    This is the IRE-style / Mudlet generic-mapper format.  "num" is the
+    room vnum.  Exit keys are the short names n, e, s, w, u, d (ROM has
+    no diagonals).  Closed doors are included so the mapper can still
+    draw them.  Coordinates are omitted; Mudlet will auto-layout rooms.
+
+Colour codes are stripped from all string fields, and JSON is escaped.
+
+Comm.Channel is not implemented.
+
+
+Messages go only to descriptors that negotiated GMCP and are in
+CON_PLAYING.  Switched immortals see the controlled mobile's data
+(vitals, room, status), not the original body.
+
+
+Enabling Mudlet's mapper
+------------------------
+
+1. Mudlet enables GMCP by default.  Confirm it under the profile's
+   connection / protocol settings if rooms do not appear.
+
+2. Install the Generic Mapper if it is not already present:
+   Package Manager (or the Packages window) -> install "generic_mapper"
+   (sometimes listed as "Mudlet Mapper" / Generic Mapper).
+
+3. Connect and log in.  Walk around.  The mapper should create a room
+   for each Room.Info it receives, grouped by the "area" name, and
+   link exits using the vnums in the "exits" object.
+
+4. Type "compress" in game if you also want to confirm MCCP; GMCP works
+   with or without compression.
+
+5. To debug, Mudlet's GMCP debug / script event "gmcp.Room.Info" will
+   fire on every room change.
+
+
+Copyover
+--------
+
+Like MCCP, GMCP is re-negotiated across copyover: the server sends
+IAC WONT GMCP before exec and IAC WILL GMCP after recovery.  The
+client is expected to send DO, Core.Hello, and Core.Supports.Set
+again; the server then re-sends Char.Base, Char.Status, Char.Vitals,
+and Room.Info.
