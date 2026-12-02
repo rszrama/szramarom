@@ -2,7 +2,7 @@
 -- Lua 5.1 compatible (Mudlet's interpreter).
 
 szui = szui or {}
-szui.VERSION = "1.0.7"
+szui.VERSION = "1.0.8"
 szui.SUPPORTS = 'Core.Supports.Set ["Char 1", "Char.Vitals 1", "Char.Status 1", "Room 1"]'
 szui.FONT_FALLBACK = 'Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace'
 szui.FONT_SIZE_FALLBACK = 11
@@ -173,42 +173,14 @@ function szui.update_metrics()
     szui.GAUGE_GAP = 6
     szui.PANEL_PAD_TOP = 8
     szui.PANEL_PAD_BOTTOM = 10
-    -- Bar row pitch stays tied to the gauges. Status lines use a tighter,
-    -- independent pitch (~1.25x the original tight ~24px, ~28-30px at 11pt).
+    -- Panel height follows the bar stack only. Status text is a compact
+    -- top-aligned block in a single label (plain <br>, default spacing).
     szui.ROW_PITCH = gh + szui.GAUGE_GAP
-    local pitch = math.floor(pt * 2.7 + 0.5)
-    if pitch < 28 then
-        pitch = 28
-    end
-    if pitch > 40 then
-        pitch = 40
-    end
-    szui.STATUS_PITCH = pitch
-    local lh = pitch - 2
-    if lh < pt + 10 then
-        lh = pt + 10
-    end
-    szui.STATUS_LINE_HEIGHT = lh
-    szui.STATUS_LINE_COUNT = 4
-    szui.STATUS_LINE_COUNT_COMBAT = 5
-    local bar3 = (3 * gh) + (2 * szui.GAUGE_GAP)
-    local bar4 = (4 * gh) + (3 * szui.GAUGE_GAP)
-    local st4 = (3 * pitch) + lh
-    local st5 = (4 * pitch) + lh
-    local taller
-    if bar3 > st4 then
-        taller = bar3
-    else
-        taller = st4
-    end
-    szui.PANEL_HEIGHT = szui.PANEL_PAD_TOP + taller + szui.PANEL_PAD_BOTTOM
     szui.COMBAT_Y = szui.PANEL_PAD_TOP + (3 * szui.ROW_PITCH)
-    if bar4 > st5 then
-        taller = bar4
-    else
-        taller = st5
-    end
-    szui.PANEL_HEIGHT_COMBAT = szui.PANEL_PAD_TOP + taller + szui.PANEL_PAD_BOTTOM
+    szui.PANEL_HEIGHT = szui.PANEL_PAD_TOP + (3 * gh) + (2 * szui.GAUGE_GAP)
+        + szui.PANEL_PAD_BOTTOM
+    szui.PANEL_HEIGHT_COMBAT = szui.PANEL_PAD_TOP + (4 * gh)
+        + (3 * szui.GAUGE_GAP) + szui.PANEL_PAD_BOTTOM
 
     -- Explicit pixel geometry from a container anchored at x=0.
     -- Label column just wide enough for "Moves" plus an 8px gap (~70px),
@@ -244,36 +216,23 @@ function szui.bar_stack_height(fighting)
     return n * gh + (n - 1) * gap
 end
 
-function szui.status_block_height(nlines)
-    nlines = nlines or szui.STATUS_LINE_COUNT or 4
-    local pitch = szui.STATUS_PITCH or 30
-    local lh = szui.STATUS_LINE_HEIGHT or pitch
-    if nlines < 1 then
-        return 0
+-- Join status lines with plain <br>. No line-height, <p>, or spacer tags.
+function szui.status_html(lines)
+    local parts = {}
+    local i
+    if type(lines) == "table" then
+        for i = 1, #lines do
+            if type(lines[i]) == "string" and lines[i] ~= "" then
+                parts[#parts + 1] = lines[i]
+            end
+        end
     end
-    return (nlines - 1) * pitch + lh
-end
-
--- Vertically center the status block in the panel; pitch is independent
--- of the bar row pitch.
-function szui.status_line_y(index)
-    local n = szui.STATUS_LINE_COUNT or 4
-    if szui.fighting then
-        n = szui.STATUS_LINE_COUNT_COMBAT or 5
-    end
-    local block = szui.status_block_height(n)
-    local height = szui.PANEL_HEIGHT
-    if szui.fighting then
-        height = szui.PANEL_HEIGHT_COMBAT
-    end
-    local top = szui.PANEL_PAD_TOP or 8
-    local bottom = szui.PANEL_PAD_BOTTOM or 10
-    local inner = (height or 0) - top - bottom
-    local start = top
-    if inner > block then
-        start = top + math.floor((inner - block) / 2)
-    end
-    return start + (index - 1) * (szui.STATUS_PITCH or 30)
+    return string.format(
+        '<span style="color: #eee; font-size: %s; font-family: %s;">%s</span>',
+        szui.font_size_css(),
+        szui.font_family_css():gsub('"', "'"),
+        table.concat(parts, "<br>")
+    )
 end
 
 szui.read_console_font()

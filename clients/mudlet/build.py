@@ -14,7 +14,7 @@ OUT_PKG = ROOT / "SzramaRom-UI.mpackage"
 PACKAGE_NAME = "SzramaRom-UI"
 AUTHOR = "Ryan Szrama"
 TITLE = "SzramaRom Status Panel"
-VERSION = "1.0.7"
+VERSION = "1.0.8"
 DESCRIPTION = (
     "A bottom status panel for SzramaRom. Shows HP, mana, and moves gauges "
     "plus name, level, race, class, alignment, gold, silver, TNL, position, "

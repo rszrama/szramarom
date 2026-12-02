@@ -255,7 +255,7 @@ dofile(src_dir .. "alias.lua")
 dofile(src_dir .. "init.lua")
 
 ok(szui ~= nil, "szui namespace exists")
-ok(szui.VERSION == "1.0.7", "version set")
+ok(szui.VERSION == "1.0.8", "version set")
 
 -- font helpers: getFont / getFontSize are absent here, so use the fallback
 ok(szui.font_name == nil, "nil getFont uses no named family")
@@ -273,10 +273,12 @@ ok(szui.STATUS_GAP == 12, "status gap is 12px")
 ok(szui.STATUS_RIGHT == 20, "status box leaves a 20px right margin")
 ok(szui.STATUS_X == 70 + szui.GAUGE_WIDTH + 12, "status box starts after the bars")
 ok(szui.STATUS_WIDTH == 1024 - szui.STATUS_X - 20, "status width stops 20px short of the edge")
-ok(szui.STATUS_PITCH >= 28 and szui.STATUS_PITCH <= 30,
-   "status pitch is ~28-30px at 11pt")
-ok(szui.STATUS_PITCH ~= szui.ROW_PITCH,
-   "status pitch is independent of the bar pitch")
+ok(szui.PANEL_HEIGHT == szui.PANEL_PAD_TOP + (3 * szui.GAUGE_HEIGHT)
+   + (2 * szui.GAUGE_GAP) + szui.PANEL_PAD_BOTTOM,
+   "idle height follows the three-bar stack")
+ok(szui.PANEL_HEIGHT_COMBAT == szui.PANEL_PAD_TOP + (4 * szui.GAUGE_HEIGHT)
+   + (3 * szui.GAUGE_GAP) + szui.PANEL_PAD_BOTTOM,
+   "combat height follows the four-bar stack")
 
 -- helpers are nil-safe
 ok(szui.num(nil) == 0, "num(nil) -> 0")
@@ -332,7 +334,7 @@ ok(szui.hp_label.last_raise_seq ~= nil
    and szui.bg.last_lower_seq ~= nil
    and szui.hp_label.last_raise_seq > 0,
    "name labels are raised over the background")
-ok(szui.box.name:find("szui_107_", 1, true) ~= nil, "widgets use unique versioned names")
+ok(szui.box.name:find("szui_108_", 1, true) ~= nil, "widgets use unique versioned names")
 ok(szui.hp_label.name ~= "szui.hp_label", "name labels do not reuse old dotted names")
 ok(szui.status.last_echo:find("Unknown", 1, true) ~= nil
    or szui.status.last_echo:find("Waiting", 1, true) ~= nil
@@ -385,26 +387,27 @@ ok(szui.status.last_echo:find("Holding 10 gold, 181 silver", 1, true) ~= nil,
    "status holding gold/silver")
 ok(szui.status.last_echo:find("Currently standing", 1, true) ~= nil,
    "status position line")
-ok(type(szui.status_line) == "table" and szui.status_line[1] ~= nil,
-   "status uses a separate label per line")
-ok(szui.status_line[1].y == szui.status_line_y(1), "status line 1 uses centered y")
-ok(szui.status_line[2].y == szui.status_line[1].y + szui.STATUS_PITCH,
-   "status lines use the tighter status pitch")
-ok(szui.status_line[4].y == szui.status_line_y(4), "fourth status line is on row 4")
-ok(szui.status_line[5].hidden == true, "fifth status line is hidden when not fighting")
-ok(szui.status.last_style:find("AlignVCenter", 1, true) ~= nil,
-   "status line labels are vertically centered")
-local idle_bars = szui.bar_stack_height(false)
-local idle_text = szui.status_block_height(4)
-local idle_need = idle_bars
-if idle_text > idle_need then
-    idle_need = idle_text
-end
-ok(szui.PANEL_HEIGHT == szui.PANEL_PAD_TOP + idle_need + szui.PANEL_PAD_BOTTOM,
-   "idle height is max(bar stack, status block)")
-local inner = szui.PANEL_HEIGHT - szui.PANEL_PAD_TOP - szui.PANEL_PAD_BOTTOM
-ok(szui.status_line_y(1) == szui.PANEL_PAD_TOP + math.floor((inner - idle_text) / 2),
-   "idle status block is vertically centered")
+ok(szui.status ~= nil and szui.status.echo ~= nil,
+   "status is a single Geyser.Label")
+ok(szui.status_line == nil, "per-line status labels are gone")
+ok((szui.status.last_echo or ""):find("<br>", 1, true) ~= nil,
+   "status lines are joined by plain <br>")
+ok((szui.status.last_echo or ""):find("line-height", 1, true) == nil,
+   "status html does not set line-height")
+ok((szui.status.last_echo or ""):find("<p", 1, true) == nil,
+   "status html does not use <p> spacing")
+ok((szui.status.last_style or ""):find("AlignTop", 1, true) ~= nil,
+   "status label is top-aligned")
+ok((szui.status.last_style or ""):find("AlignVCenter", 1, true) == nil,
+   "status label is not vertically centered")
+ok((szui.status.last_style or ""):find("padding: 8px", 1, true) ~= nil,
+   "status label has 8px top padding")
+ok(szui.status.y == 0, "status label starts at the top of the panel")
+ok(szui.status.height == szui.PANEL_HEIGHT,
+   "status label fills the idle panel height; text stays at the top")
+ok(szui.PANEL_HEIGHT == szui.PANEL_PAD_TOP + szui.bar_stack_height(false)
+   + szui.PANEL_PAD_BOTTOM,
+   "idle height follows the bar stack")
 ok(szui.enemy_label ~= nil, "Enemy label exists")
 ok(szui.enemy_label.hidden == true, "Enemy label is hidden when not fighting")
 ok((szui.enemy_label.last_echo or ""):find("Enemy", 1, true) ~= nil,
@@ -426,23 +429,18 @@ ok(szui.status.last_echo:find("Currently fighting", 1, true) ~= nil,
    "position fighting")
 ok(szui.status.last_echo:find("Fighting a goblin (75%)", 1, true) ~= nil,
    "fighting line names opponent and percent")
-ok(szui.status_line[5].hidden == false, "fifth status line is shown when fighting")
-ok(szui.status_line[5].y == szui.status_line_y(5),
-   "fighting line sits on the fifth row")
+ok((szui.status.last_echo or ""):find("Currently fighting<br>Fighting a goblin (75%)", 1, true) ~= nil
+   or (szui.status.last_echo or ""):find("Currently fighting<br />Fighting a goblin (75%)", 1, true) ~= nil,
+   "fighting line is one more <br> line in the same label")
 ok(szui.enemy_label.hidden == false, "Enemy label is shown with the combat gauge")
 ok(szui.enemy_label.y == szui.COMBAT_Y, "Enemy label sits beside the opponent gauge")
 ok(_G.border_bottom == szui.PANEL_HEIGHT_COMBAT, "panel grows for the combat gauge")
-local fight_bars = szui.bar_stack_height(true)
-local fight_text = szui.status_block_height(5)
-local fight_need = fight_bars
-if fight_text > fight_need then
-    fight_need = fight_text
-end
-ok(szui.PANEL_HEIGHT_COMBAT == szui.PANEL_PAD_TOP + fight_need + szui.PANEL_PAD_BOTTOM,
-   "combat height is max(bar stack, five status lines)")
-local fight_inner = szui.PANEL_HEIGHT_COMBAT - szui.PANEL_PAD_TOP - szui.PANEL_PAD_BOTTOM
-ok(szui.status_line_y(1) == szui.PANEL_PAD_TOP + math.floor((fight_inner - fight_text) / 2),
-   "fighting status block is vertically centered")
+ok(szui.PANEL_HEIGHT_COMBAT == szui.PANEL_PAD_TOP + szui.bar_stack_height(true)
+   + szui.PANEL_PAD_BOTTOM,
+   "combat height follows the four-bar stack")
+ok(szui.status.y == 0, "status label stays at the top while fighting")
+ok(szui.status.height == szui.PANEL_HEIGHT_COMBAT,
+   "status label fills the combat panel height; text stays at the top")
 
 -- fighting toggle off
 gmcp.Char.Status.fighting = nil
@@ -613,9 +611,9 @@ ok(szui.hp_label.last_font == "Bitstream Vera Sans Mono", "setFont on the HP lab
 ok(szui.hp_label.last_font_size == 14, "setFontSize on the HP label")
 ok(szui.hp.text.last_style:find("14pt", 1, true) ~= nil, "gauge text stylesheet is 14pt")
 ok(szui.hp.text.last_echo_align == "c", "gauge numbers stay center-aligned after resize")
-ok(szui.status_line[1].last_echo:find("14pt", 1, true) ~= nil
-   or szui.status_line[1].last_style:find("14pt", 1, true) ~= nil,
-   "status line html or stylesheet is 14pt")
+ok((szui.status.last_echo or ""):find("14pt", 1, true) ~= nil
+   or (szui.status.last_style or ""):find("14pt", 1, true) ~= nil,
+   "status html or stylesheet is 14pt")
 ok(szui.GAUGE_HEIGHT == 28, "gauge height follows the font")
 ok(_G.border_bottom == szui.PANEL_HEIGHT, "border follows the new idle height")
 ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil,
@@ -629,6 +627,8 @@ ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil,
 szui.hp_label.last_echo = nil
 szui.mana_label.last_echo = nil
 szui.moves_label.last_echo = nil
+local status_before = szui.status.last_echo
+szui.status.last_echo = nil
 szui.apply_fonts()
 ok(szui.hp_label.last_echo:find("HP", 1, true) ~= nil,
    "apply_fonts restores HP after setFont wipe")
@@ -636,6 +636,8 @@ ok(szui.mana_label.last_echo:find("Mana", 1, true) ~= nil,
    "apply_fonts restores Mana after setFont wipe")
 ok(szui.moves_label.last_echo:find("Moves", 1, true) ~= nil,
    "apply_fonts restores Moves after setFont wipe")
+ok(szui.status.last_echo ~= nil and szui.status.last_echo == status_before,
+   "apply_fonts re-echoes status text after setFont wipe")
 
 -- nil from getFont / getFontSize falls back again
 _G.fake_font = false
