@@ -17,7 +17,9 @@ Currently patched in:
 * Scan has been fixed, Donate added in, and minimal Autodamage support.
 * Vassago's quest code with a questmaster added in the upstairs room of the
   Grunting Boar Inn in Midgaard.
-* A beefier 'prompt all' and an autotick feature to display tick notifications.
+* A beefier `prompt all` and an autotick feature to display tick notifications.
+* A `bank` command that allows players to deposit gold with Otho in Midgaard.
+* MCCP v2 compression and GMCP output with a Mudlet extension for a status panel.
 
 Running:
 
