@@ -2995,7 +2995,7 @@ void do_sell (CHAR_DATA * ch, char *argument)
 
     if (obj->socketed != NULL)
     {
-        act ("$n tells you 'Detach everything from $p first'.",
+        act ("$n tells you 'Detach everything from $p's sockets first'.",
              keeper, obj, ch, TO_VICT);
         ch->reply = keeper;
         return;

@@ -2543,7 +2543,7 @@ void clone_object (OBJ_DATA * parent, OBJ_DATA * clone)
         clone->extra_descr = ed_new;
     }
 
-    /* Deep-clone attached sockets (contains are not cloned). */
+    /* Deep-clone items slotted into sockets (contains are not cloned). */
     {
         OBJ_DATA *child, *copy;
 

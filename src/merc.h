@@ -1111,7 +1111,7 @@ struct    kill_data
 #define ITEM_GEM         32
 #define ITEM_JEWELRY     33
 #define ITEM_JUKEBOX     34
-#define ITEM_SOCKET      35    /* attachable patch / runestone / charm / resin */
+#define ITEM_SOCKET      35    /* item slotted into a socket (patch / runestone / charm / resin) */
 
 /* Socket types for ITEM_SOCKET and host socket capacity. */
 #define SOCKET_NONE        0
@@ -1782,7 +1782,7 @@ struct    extra_descr_data
 
 
 /*
- * Socket capacity on an object prototype (area-file 'S <type> <count>').
+ * How many sockets an object prototype has (area-file 'S <type> <count>').
  */
 struct    socket_def
 {
@@ -1799,7 +1799,7 @@ struct    obj_index_data
     OBJ_INDEX_DATA *    next;
     EXTRA_DESCR_DATA *  extra_descr;
     AFFECT_DATA *       affected;
-    SOCKET_DEF *        sockets;     /* slot definitions; NULL if none */
+    SOCKET_DEF *        sockets;     /* sockets on this prototype; NULL if none */
     AREA_DATA *         area;        /* OLC */
     bool                new_format;
     char *              name;
@@ -1831,9 +1831,9 @@ struct    obj_data
     OBJ_DATA *          contains;
     OBJ_DATA *          in_obj;
     OBJ_DATA *          on;
-    OBJ_DATA *          socketed;        /* first attached child */
-    OBJ_DATA *          socketed_next;   /* next child on the same host */
-    OBJ_DATA *          socketed_in;     /* host, if this object is attached */
+    OBJ_DATA *          socketed;        /* first item slotted into a socket */
+    OBJ_DATA *          socketed_next;   /* next item in a socket on the same host */
+    OBJ_DATA *          socketed_in;     /* host, if this object is slotted into a socket */
     CHAR_DATA *         carried_by;
     EXTRA_DESCR_DATA *  extra_descr;
     AFFECT_DATA *       affected;
@@ -1841,7 +1841,7 @@ struct    obj_data
     ROOM_INDEX_DATA *   in_room;
     bool                valid;
     bool                enchanted;
-    bool                is_socketed;     /* TRUE while attached to a host */
+    bool                is_socketed;     /* TRUE while slotted into a socket */
     char *              owner;
     char *              name;
     char *              short_descr;

@@ -167,9 +167,10 @@ the running server execs.
   [`clients/mudlet/README.md`](clients/mudlet/README.md) for install and
   `szui` commands.
 - **Object sockets** on armor, weapons, jewelry, clothing, lights, and
-  furniture. Attach a patch, runestone, charm, or resin (`ITEM_SOCKET`)
-  with `attach` and remove it with `detach`. Worn hosts (including lights)
-  grant the child's bonuses to the wearer; furniture sockets boost
+  furniture. A socket is an opening on the item; you slot a patch,
+  runestone, charm, or resin (`ITEM_SOCKET`) into it with `attach` and
+  remove it with `detach`. Worn hosts (including lights) grant the slotted
+  item's bonuses to the wearer; items slotted into furniture sockets boost
   regeneration for whoever is using the furniture. See `HELP ATTACH` and
   [`doc/sockets.txt`](doc/sockets.txt). Midgaard has two unused demo
   prototypes (not reset into the world): a travel jacket (object 3392)

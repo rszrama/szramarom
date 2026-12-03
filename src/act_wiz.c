@@ -1550,7 +1550,7 @@ void do_ostat (CHAR_DATA * ch, char *argument)
     }
     if (obj->socketed_in != NULL)
     {
-        sprintf (buf, "Socketed in: %s\n\r",
+        sprintf (buf, "Slotted into a socket on: %s\n\r",
                  obj->socketed_in->short_descr);
         send_to_char (buf, ch);
     }

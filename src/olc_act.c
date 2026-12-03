@@ -2956,7 +2956,7 @@ OEDIT (oedit_addsocket)
     }
 
     add_socket_def (pObj, typ, count);
-    send_to_char ("Socket capacity set.\n\r", ch);
+    send_to_char ("Socket count set on this item.\n\r", ch);
     return TRUE;
 }
 
@@ -2988,11 +2988,11 @@ OEDIT (oedit_remsocket)
 
     if (!remove_socket_def (pObj, typ))
     {
-        send_to_char ("That socket type is not defined on this object.\n\r", ch);
+        send_to_char ("This item has no sockets of that type.\n\r", ch);
         return FALSE;
     }
 
-    send_to_char ("Socket type removed.\n\r", ch);
+    send_to_char ("Sockets of that type removed from this item.\n\r", ch);
     return TRUE;
 }
 

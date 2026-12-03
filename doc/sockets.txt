@@ -1,22 +1,24 @@
 Object sockets
 ==============
 
-Players attach patches, runestones, charms, and resin to certain gear
-and furniture.  This file is the builder-facing companion to HELP ATTACH
-and the OEDIT / ITEM_SOCKET helps in area/olc.hlp.
+Players slot patches, runestones, charms, and resin into sockets on certain
+items (armor, weapons, jewelry, clothing, lights, and furniture).  A socket
+is the opening on the host; the other item is slotted into it.  This file
+is the builder-facing companion to HELP ATTACH and the OEDIT / ITEM_SOCKET
+helps in area/olc.hlp.
 
 
 Host types
 ----------
 
-A host keeps its usual item type.  Capacity is declared on the prototype
-only.  Valid hosts:
+A host keeps its usual item type.  How many sockets it has is declared on
+the prototype only.  Valid hosts:
 
     ITEM_ARMOR, ITEM_WEAPON, ITEM_JEWELRY, ITEM_CLOTHING,
     ITEM_LIGHT, ITEM_FURNITURE
 
-Any of those may declare any mix of socket types.  A bedroll can have
-patch sockets; a chair can have runestone sockets.
+Any of those items may have any mix of socket types (a bedroll with patch
+sockets, a chair with runestone sockets, and so on).
 
 
 Area-file format
@@ -27,7 +29,8 @@ lines, write one line per socket type:
 
     S <type> <count>
 
-Types: patch, runestone, charm, resin.  Example (two patch sockets):
+Types: patch, runestone, charm, resin.  Example (an item with two patch
+sockets):
 
     S patch 2
 
@@ -38,36 +41,39 @@ area writes the S lines.
 Children (ITEM_SOCKET)
 ----------------------
 
-The object type is "socket".  value[0] is the socket type word:
+The object type is "socket".  value[0] is the type of socket the item
+fits into:
 
     socket 0 A
     patch 0 0 0 0
 
 Bonuses are normal A / F lines (or oedit addaffect).  ITEM_GEM never
-fits a socket.  Give socket items the TAKE wear flag so players can pick
+fits a socket.  Give these items the TAKE wear flag so players can pick
 them up.
 
 
 Runtime behaviour
 -----------------
 
-Attachments live on a separate obj->socketed list, not in contains.
-They are saved on the player file with a nested Socketed tag and
-survive copyover via a normal save.
+Items slotted into sockets live on a separate obj->socketed list, not in
+contains.  They are saved on the player file with a nested Socketed tag
+and survive copyover via a normal save.
 
-Worn hosts (including lights) apply each child's affects to the wearer,
-respecting that child's own enchanted flag.  Affects are never copied
-onto the host.  Resin area (room) effects are a future extension.
+Worn hosts (including lights) apply each slotted item's affects to the
+wearer, respecting that item's own enchanted flag.  Affects are never
+copied onto the host.  Resin area (room) effects are a future extension.
 
-Furniture children do not apply through equip.  Instead they add
-percentage points to the furniture's regen rates for whoever is on it:
+Items slotted into furniture sockets do not apply through equip.  Instead
+they add percentage points to the furniture's regen rates for whoever is
+on it:
 
     hit_gain  uses value[3] + sum(APPLY_HIT)
     mana_gain uses value[4] + sum(APPLY_MANA)
     move_gain uses value[3] + sum(APPLY_HIT) + sum(APPLY_MOVE)
 
-Shops will not buy a host that still has something attached.  A child
-that expires while the host is worn is unapplied and then extracted; a
-host that expires takes its children with it.
+Shops will not buy a host that still has something slotted into its
+sockets.  A slotted item that expires while the host is worn is
+unapplied and then extracted; a host that expires takes everything in
+its sockets with it.
 
 See also HELP ATTACH.

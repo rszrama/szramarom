@@ -1,9 +1,11 @@
 /***************************************************************************
  *  File: socket.c -- object sockets (patches, runestones, charms, resin). *
  *                                                                         *
- *  Slot capacity lives on the prototype (area 'S <type> <count>' and      *
- *  oedit addsocket / remsocket).  Attached children are ITEM_SOCKET       *
- *  objects kept on a separate obj->socketed list, not contains.           *
+ *  A socket is an opening on a host item.  How many sockets the host      *
+ *  has is set on the prototype (area 'S <type> <count>' and oedit         *
+ *  addsocket / remsocket).  Items slotted into those sockets are          *
+ *  ITEM_SOCKET objects kept on a separate obj->socketed list, not         *
+ *  contains.                                                              *
  ***************************************************************************/
 
 #if defined(macintosh)
@@ -221,10 +223,10 @@ socket_used_count (OBJ_DATA * obj, int type)
 }
 
 /*
- * Link a child onto a host's socketed list.  The child must already have
+ * Slot a child into a host's socketed list.  The child must already have
  * been removed from the character, room, or container so that carry
  * counts are not doubled.  Child weight is then added back to the person
- * carrying the host (no WEIGHT_MULT).  An attached child does not add to
+ * carrying the host (no WEIGHT_MULT).  A slotted child does not add to
  * carry_number.
  */
 void
@@ -430,25 +432,25 @@ do_attach (CHAR_DATA * ch, char *argument)
 
     if (child == host)
     {
-        send_to_char ("You cannot attach an item to itself.\n\r", ch);
+        send_to_char ("You cannot slot an item into itself.\n\r", ch);
         return;
     }
 
     if (child->item_type != ITEM_SOCKET)
     {
-        send_to_char ("Only patches, runestones, charms, and resin can be attached.\n\r", ch);
+        send_to_char ("Only patches, runestones, charms, and resin can be slotted into sockets.\n\r", ch);
         return;
     }
 
     if (!item_is_socket_host_type (host->item_type))
     {
-        send_to_char ("You can only attach things to armor, weapons, jewelry, clothing, lights, and furniture.\n\r", ch);
+        send_to_char ("Only armor, weapons, jewelry, clothing, lights, and furniture may have sockets.\n\r", ch);
         return;
     }
 
     if (host->is_socketed || child->is_socketed)
     {
-        send_to_char ("You cannot nest socketed items.\n\r", ch);
+        send_to_char ("You cannot slot an item that already has sockets, or an item that is already slotted.\n\r", ch);
         return;
     }
 
@@ -503,8 +505,8 @@ do_attach (CHAR_DATA * ch, char *argument)
     }
 
     obj_to_socketed (child, host);
-    act ("You attach $p to $P.", ch, child, host, TO_CHAR);
-    act ("$n attaches $p to $P.", ch, child, host, TO_ROOM);
+    act ("You slot $p into a socket on $P.", ch, child, host, TO_CHAR);
+    act ("$n slots $p into a socket on $P.", ch, child, host, TO_ROOM);
 }
 
 void
@@ -536,7 +538,7 @@ do_detach (CHAR_DATA * ch, char *argument)
         child = get_socketed_child (ch, host, arg1);
         if (child == NULL)
         {
-            act ("You see nothing like that attached to $P.", ch, NULL, host,
+            act ("You see nothing like that slotted into $P.", ch, NULL, host,
                  TO_CHAR);
             return;
         }
@@ -546,15 +548,15 @@ do_detach (CHAR_DATA * ch, char *argument)
         child = find_socketed_child (ch, arg1, &host);
         if (child == NULL)
         {
-            send_to_char ("You see nothing like that attached.\n\r", ch);
+            send_to_char ("You see nothing like that slotted into a socket.\n\r", ch);
             return;
         }
     }
 
     obj_from_socketed (child);
     obj_to_char (child, ch);
-    act ("You detach $p from $P.", ch, child, host, TO_CHAR);
-    act ("$n detaches $p from $P.", ch, child, host, TO_ROOM);
+    act ("You detach $p from a socket on $P.", ch, child, host, TO_CHAR);
+    act ("$n detaches $p from a socket on $P.", ch, child, host, TO_ROOM);
 }
 
 /*
@@ -649,13 +651,15 @@ apply_socketed_affects (CHAR_DATA * ch, OBJ_DATA * host, bool fAdd)
     if (ch == NULL || host == NULL)
         return;
 
-    /* Furniture sockets boost regen for whoever is on the furniture
-     * rather than applying through equip.  See furniture_regen_rate(). */
+    /* Items slotted into furniture sockets boost regen for whoever is
+     * on the furniture rather than applying through equip.
+     * See furniture_regen_rate(). */
     if (host->item_type == ITEM_FURNITURE)
         return;
 
-    /* Light sockets apply to the person equipping the light, like other
-     * gear.  Resin area (room) effects are a future extension. */
+    /* Items slotted into a light's sockets apply to the person
+     * equipping the light, like other gear.  Resin area (room) effects
+     * are a future extension. */
     for (child = host->socketed; child != NULL; child = child->socketed_next)
         apply_socket_child (ch, child, fAdd);
 }
@@ -692,8 +696,9 @@ socket_apply_sum (OBJ_DATA * host, int location)
 }
 
 /*
- * Furniture regen: attached children's APPLY_HIT / APPLY_MANA / APPLY_MOVE
- * add as percentage points to the furniture's own heal/mana rates.
+ * Furniture regen: APPLY_HIT / APPLY_MANA / APPLY_MOVE on items slotted
+ * into the furniture's sockets add as percentage points to its heal/mana
+ * rates.
  *
  * hit_gain  uses value[3] + sum(APPLY_HIT)
  * mana_gain uses value[4] + sum(APPLY_MANA)

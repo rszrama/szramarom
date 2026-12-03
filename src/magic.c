@@ -2315,7 +2315,7 @@ void spell_enchant_armor (int sn, int level, CHAR_DATA * ch, void *vo,
 
     if (obj->is_socketed)
     {
-        send_to_char ("You cannot enchant an item while it is attached.\n\r", ch);
+        send_to_char ("You cannot enchant an item while it is slotted into a socket.\n\r", ch);
         return;
     }
 
@@ -2504,7 +2504,7 @@ void spell_enchant_weapon (int sn, int level, CHAR_DATA * ch, void *vo,
 
     if (obj->is_socketed)
     {
-        send_to_char ("You cannot enchant an item while it is attached.\n\r", ch);
+        send_to_char ("You cannot enchant an item while it is slotted into a socket.\n\r", ch);
         return;
     }
 
