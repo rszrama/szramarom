@@ -1799,9 +1799,7 @@ void equip_char (CHAR_DATA * ch, OBJ_DATA * obj, int iWear)
     if (obj->item_type == ITEM_LIGHT
         && obj->value[2] != 0 && ch->in_room != NULL) ++ch->in_room->light;
 
-    /* Bonuses from items slotted into sockets apply to the wearer,
-     * including lights.  Resin area (room) effects are a future
-     * extension. */
+    /* Bonuses from items slotted into sockets apply to the wearer. */
     apply_socketed_affects (ch, obj, TRUE);
 
     return;

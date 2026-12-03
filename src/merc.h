@@ -1111,14 +1111,13 @@ struct    kill_data
 #define ITEM_GEM         32
 #define ITEM_JEWELRY     33
 #define ITEM_JUKEBOX     34
-#define ITEM_SOCKETABLE      35    /* item that can be inserted into a socket (patch / runestone / charm / resin) */
+#define ITEM_SOCKETABLE      35    /* item that can be inserted into a socket (patch / runestone / charm) */
 
 /* Socket types for ITEM_SOCKETABLE and how many sockets an item may have. */
 #define SOCKET_NONE        0
 #define SOCKET_PATCH       1
 #define SOCKET_RUNESTONE   2
 #define SOCKET_CHARM       3
-#define SOCKET_RESIN       4
 
 
 

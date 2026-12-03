@@ -603,6 +603,9 @@ void load_objects (FILE * fp)
                 count = fread_number (fp);
                 if (typ <= SOCKET_NONE || count <= 0)
                     bug ("Load_objects: bad socket line on vnum %d.", vnum);
+                else if (!item_may_have_sockets (pObjIndex->item_type))
+                    bug ("Load_objects: sockets not allowed on vnum %d.",
+                         vnum);
                 else
                     add_socket_def (pObjIndex, typ, count);
             }

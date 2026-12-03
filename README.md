@@ -168,11 +168,11 @@ the running server execs.
   console and right-hand mapper free. See
   [`clients/mudlet/README.md`](clients/mudlet/README.md) for install and
   `szui` commands.
-- **Object sockets** on armor, weapons, jewelry, clothing, lights, and
+- **Object sockets** on armor, weapons, jewelry, clothing, and
   furniture. A socket is an opening on the item; you slot a socketable
-  item — a patch, runestone, charm, or resin (`ITEM_SOCKETABLE`) — into
+  item — a patch, runestone, or charm (`ITEM_SOCKETABLE`) — into
   it with `attach` and remove it with `detach`. Worn items with sockets
-  (including lights) grant the socketable item's bonuses to the wearer;
+  grant the socketable item's bonuses to the wearer;
   socketable items in furniture sockets boost regeneration for whoever is
   using the furniture. See `HELP ATTACH` and
   [`doc/sockets.txt`](doc/sockets.txt). Midgaard has two unused demo

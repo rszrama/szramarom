@@ -1781,14 +1781,14 @@ Syntax: attach <socketable> [to] <item>
         detach <socketable> [from] <item>
 
 Certain items may have sockets for other items to be slotted into: armor,
-weapons, jewelry, clothing, lights, and furniture. Socket types are patch,
-runestone, charm, and resin.
+weapons, jewelry, clothing, and furniture. Socket types are patch, runestone,
+and charm.
 
 Any of those items may have any mix of socket types (a bedroll with patch
 sockets, a chair with runestone sockets, and so on).
 
 A socket is the opening on an item.  ATTACH slots a socketable item (a
-patch, runestone, charm, or resin) into a free matching socket on an item
+patch, runestone, or charm) into a free matching socket on an item
 with sockets.  Both items must be in your inventory, or the item with
 sockets may be worn; furniture with sockets may also be in the room.  The
 optional words TO and ON are ignored, as are FROM on DETACH.
@@ -1807,10 +1807,9 @@ Rules:
 - Shops will not buy an item that still has anything slotted into its
   sockets.
 
-When you wear an item with sockets (including a light), bonuses from
-socketable items slotted into its sockets apply to you just like other
-gear.  They are never copied onto the item with the sockets.  Resin area
-(room) effects are not implemented yet.
+When you wear an item with sockets, bonuses from socketable items slotted
+into its sockets apply to you just like other gear.  They are never copied
+onto the item with the sockets.
 
 Furniture is different: items slotted into its sockets do not apply when
 you wear the furniture.  Instead they change how quickly you regenerate

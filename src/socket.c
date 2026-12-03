@@ -1,5 +1,5 @@
 /***************************************************************************
- *  File: socket.c -- object sockets (patches, runestones, charms, resin). *
+ *  File: socket.c -- object sockets (patches, runestones, charms).       *
  *                                                                         *
  *  A socket is an opening on an item.  How many sockets the item has      *
  *  is set on the prototype (area 'S <type> <count>' and oedit             *
@@ -30,7 +30,6 @@ static const struct
     {"patch", SOCKET_PATCH},
     {"runestone", SOCKET_RUNESTONE},
     {"charm", SOCKET_CHARM},
-    {"resin", SOCKET_RESIN},
     {NULL, SOCKET_NONE}
 };
 
@@ -74,7 +73,6 @@ item_may_have_sockets (int item_type)
         case ITEM_WEAPON:
         case ITEM_JEWELRY:
         case ITEM_CLOTHING:
-        case ITEM_LIGHT:
         case ITEM_FURNITURE:
             return TRUE;
         default:
@@ -456,13 +454,13 @@ do_attach (CHAR_DATA * ch, char *argument)
 
     if (child->item_type != ITEM_SOCKETABLE)
     {
-        send_to_char ("Only patches, runestones, charms, and resin can be slotted into sockets.\n\r", ch);
+        send_to_char ("Only patches, runestones, and charms can be slotted into sockets.\n\r", ch);
         return;
     }
 
     if (!item_may_have_sockets (host->item_type))
     {
-        send_to_char ("Only armor, weapons, jewelry, clothing, lights, and furniture may have sockets.\n\r", ch);
+        send_to_char ("Only armor, weapons, jewelry, clothing, and furniture may have sockets.\n\r", ch);
         return;
     }
 
@@ -473,7 +471,8 @@ do_attach (CHAR_DATA * ch, char *argument)
     }
 
     typ = child->value[0];
-    if (typ <= SOCKET_NONE)
+    if (typ <= SOCKET_NONE
+        || !str_cmp (socket_type_name (typ), "none"))
     {
         send_to_char ("That item has no socket type.\n\r", ch);
         return;
@@ -676,9 +675,6 @@ apply_socketed_affects (CHAR_DATA * ch, OBJ_DATA * host, bool fAdd)
     if (host->item_type == ITEM_FURNITURE)
         return;
 
-    /* Items slotted into a light's sockets apply to the person
-     * equipping the light, like other gear.  Resin area (room) effects
-     * are a future extension. */
     for (child = host->socketed; child != NULL; child = child->socketed_next)
         apply_socket_child (ch, child, fAdd);
 }

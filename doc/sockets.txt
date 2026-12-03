@@ -1,8 +1,8 @@
 Object sockets
 ==============
 
-Players slot socketable items (patches, runestones, charms, and resin)
-into sockets on certain items (armor, weapons, jewelry, clothing, lights,
+Players slot socketable items (patches, runestones, and charms)
+into sockets on certain items (armor, weapons, jewelry, clothing,
 and furniture).  A socket is the opening on the item; the socketable item
 is slotted into it.  This file is the builder-facing companion to HELP
 ATTACH and the OEDIT / ITEM_SOCKETABLE helps in area/olc.hlp.
@@ -15,7 +15,7 @@ An item with sockets keeps its usual item type.  How many sockets it has
 is declared on the prototype only.  Valid types:
 
     ITEM_ARMOR, ITEM_WEAPON, ITEM_JEWELRY, ITEM_CLOTHING,
-    ITEM_LIGHT, ITEM_FURNITURE
+    ITEM_FURNITURE
 
 Any of those items may have any mix of socket types (a bedroll with patch
 sockets, a chair with runestone sockets, and so on).
@@ -29,7 +29,7 @@ lines, write one line per socket type:
 
     S <type> <count>
 
-Types: patch, runestone, charm, resin.  Example (an item with two patch
+Types: patch, runestone, charm.  Example (an item with two patch
 sockets):
 
     S patch 2
@@ -59,10 +59,9 @@ Socketable items slotted into sockets live on a separate obj->socketed
 list, not in contains.  They are saved on the player file with a nested
 Socketed tag and survive copyover via a normal save.
 
-Worn items with sockets (including lights) apply each socketable item's
-affects to the wearer, respecting that item's own enchanted flag.
-Affects are never copied onto the item with the sockets.  Resin area
-(room) effects are a future extension.
+Worn items with sockets apply each socketable item's affects to the
+wearer, respecting that item's own enchanted flag.  Affects are never
+copied onto the item with the sockets.
 
 Socketable items in furniture sockets do not apply through equip.
 Instead they add percentage points to the furniture's regen rates for

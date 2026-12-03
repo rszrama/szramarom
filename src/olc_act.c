@@ -2832,7 +2832,7 @@ bool set_obj_values (CHAR_DATA * ch, OBJ_INDEX_DATA * pObj, int value_num,
             switch (value_num)
             {
                 default:
-                    send_to_char ("v0 is the socket type: patch, runestone, charm, or resin.\n\r", ch);
+                    send_to_char ("v0 is the socket type: patch, runestone, or charm.\n\r", ch);
                     return FALSE;
                 case 0:
                 {
@@ -2840,7 +2840,7 @@ bool set_obj_values (CHAR_DATA * ch, OBJ_INDEX_DATA * pObj, int value_num,
 
                     if (typ == SOCKET_NONE)
                     {
-                        send_to_char ("Socket types: patch, runestone, charm, resin.\n\r", ch);
+                        send_to_char ("Socket types: patch, runestone, charm.\n\r", ch);
                         return FALSE;
                     }
                     send_to_char ("SOCKET TYPE SET.\n\r\n\r", ch);
@@ -3001,20 +3001,20 @@ OEDIT (oedit_addsocket)
     if (typ_arg[0] == '\0' || cnt_arg[0] == '\0' || !is_number (cnt_arg))
     {
         send_to_char ("Syntax:  addsocket [type] [count]\n\r", ch);
-        send_to_char ("Types:   patch, runestone, charm, resin.\n\r", ch);
+        send_to_char ("Types:   patch, runestone, charm.\n\r", ch);
         return FALSE;
     }
 
     if (!item_may_have_sockets (pObj->item_type))
     {
-        send_to_char ("Only armor, weapon, jewelry, clothing, light, and furniture can have sockets.\n\r", ch);
+        send_to_char ("Only armor, weapon, jewelry, clothing, and furniture can have sockets.\n\r", ch);
         return FALSE;
     }
 
     typ = socket_type_lookup (typ_arg);
     if (typ == SOCKET_NONE)
     {
-        send_to_char ("Types:   patch, runestone, charm, resin.\n\r", ch);
+        send_to_char ("Types:   patch, runestone, charm.\n\r", ch);
         return FALSE;
     }
 
@@ -3045,14 +3045,14 @@ OEDIT (oedit_remsocket)
     if (typ_arg[0] == '\0')
     {
         send_to_char ("Syntax:  remsocket [type]\n\r", ch);
-        send_to_char ("Types:   patch, runestone, charm, resin.\n\r", ch);
+        send_to_char ("Types:   patch, runestone, charm.\n\r", ch);
         return FALSE;
     }
 
     typ = socket_type_lookup (typ_arg);
     if (typ == SOCKET_NONE)
     {
-        send_to_char ("Types:   patch, runestone, charm, resin.\n\r", ch);
+        send_to_char ("Types:   patch, runestone, charm.\n\r", ch);
         return FALSE;
     }
 

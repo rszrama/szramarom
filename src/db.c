@@ -1455,7 +1455,8 @@ void fix_exits (void)
                                      pReset->arg1, pRoomIndex->vnum);
                                 exit (1);
                             }
-                            if (socket_capacity (pHost, pSock->value[0]) <= 0)
+                            if (!item_may_have_sockets (pHost->item_type)
+                                || socket_capacity (pHost, pSock->value[0]) <= 0)
                             {
                                 bugf
                                     ("fix_exits : 'A': object %d in room %d has no %s socket for %d",
