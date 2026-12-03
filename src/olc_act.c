@@ -2402,7 +2402,7 @@ void show_obj_values (CHAR_DATA * ch, OBJ_INDEX_DATA * obj)
             send_to_char (buf, ch);
             break;
 
-        case ITEM_SOCKET:
+        case ITEM_SOCKETABLE:
             sprintf (buf, "[v0] Socket type:  %s\n\r",
                      socket_type_name (obj->value[0]));
             send_to_char (buf, ch);
@@ -2758,7 +2758,7 @@ bool set_obj_values (CHAR_DATA * ch, OBJ_INDEX_DATA * pObj, int value_num,
             }
             break;
 
-        case ITEM_SOCKET:
+        case ITEM_SOCKETABLE:
             switch (value_num)
             {
                 default:
@@ -2935,7 +2935,7 @@ OEDIT (oedit_addsocket)
         return FALSE;
     }
 
-    if (!item_is_socket_host_type (pObj->item_type))
+    if (!item_may_have_sockets (pObj->item_type))
     {
         send_to_char ("Only armor, weapon, jewelry, clothing, light, and furniture can have sockets.\n\r", ch);
         return FALSE;

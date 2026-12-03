@@ -361,36 +361,37 @@ An up-to-date list of liquid types can be obtained by typing
 ~
 
 
-0 ITEM_SOCKET~
+0 ITEM_SOCKETABLE~
 .   value 0    socket type (patch, runestone, charm, or resin)
    value 1    unused
    value 2    unused
    value 3    unused
    value 4    unused
 
-Only socket items (patches, runestones, charms, and resin) can be slotted
-into a host's sockets.  Their bonuses come from normal addaffect (A / F)
-lines, not from these values.  See HELP ATTACH and the builder notes in
-doc/sockets.txt.
+The area and OLC type keyword is "socketable".  Only socketable items
+(patches, runestones, charms, and resin) can be slotted into sockets on
+another item.  Their bonuses come from normal addaffect (A / F) lines, not
+from these values.  See HELP ATTACH and the builder notes in doc/sockets.txt.
 ~
 
 0 SOCKETS~
-A socket is an opening on an item that another item can be slotted into.
-Declare how many sockets a host prototype has with:
+A socket is an opening on an item that a socketable item can be slotted into.
+Declare how many sockets a prototype has with:
 
    addsocket <type> <count>
    remsocket <type>
 
-Types: patch, runestone, charm, resin.  Hosts may be ITEM_ARMOR, ITEM_WEAPON,
-ITEM_JEWELRY, ITEM_CLOTHING, ITEM_LIGHT, or ITEM_FURNITURE, and any of those
-may have any mix of socket types (a bedroll with patch sockets, a chair with
-runestone sockets, and so on).  In the area file this is saved as:
+Types: patch, runestone, charm, resin.  Items that may have sockets are
+ITEM_ARMOR, ITEM_WEAPON, ITEM_JEWELRY, ITEM_CLOTHING, ITEM_LIGHT, or
+ITEM_FURNITURE, and any of those may have any mix of socket types (a bedroll
+with patch sockets, a chair with runestone sockets, and so on).  In the area
+file this is saved as:
 
    S <type> <count>
 
-after the object's A, F, and E lines.  Items that go into sockets are a
-separate type (ITEM_SOCKET) whose v0 is the type of socket they fit.  See
-HELP ATTACH and doc/sockets.txt.
+after the object's A, F, and E lines.  Items that go into sockets are type
+ITEM_SOCKETABLE (keyword socketable) whose v0 is the type of socket they
+fit.  See HELP ATTACH and doc/sockets.txt.
 ~
 
 -1 $~

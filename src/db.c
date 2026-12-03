@@ -2429,7 +2429,7 @@ OBJ_DATA *create_object (OBJ_INDEX_DATA * pObjIndex, int level)
         case ITEM_ROOM_KEY:
         case ITEM_GEM:
         case ITEM_JEWELRY:
-        case ITEM_SOCKET:
+        case ITEM_SOCKETABLE:
             break;
 
         case ITEM_JUKEBOX:
@@ -2543,7 +2543,7 @@ void clone_object (OBJ_DATA * parent, OBJ_DATA * clone)
         clone->extra_descr = ed_new;
     }
 
-    /* Deep-clone items slotted into sockets (contains are not cloned). */
+    /* Deep-clone socketable items in sockets (contains are not cloned). */
     {
         OBJ_DATA *child, *copy;
 

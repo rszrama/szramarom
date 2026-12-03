@@ -1111,9 +1111,9 @@ struct    kill_data
 #define ITEM_GEM         32
 #define ITEM_JEWELRY     33
 #define ITEM_JUKEBOX     34
-#define ITEM_SOCKET      35    /* item slotted into a socket (patch / runestone / charm / resin) */
+#define ITEM_SOCKETABLE      35    /* item that can be inserted into a socket (patch / runestone / charm / resin) */
 
-/* Socket types for ITEM_SOCKET and host socket capacity. */
+/* Socket types for ITEM_SOCKETABLE and how many sockets an item may have. */
 #define SOCKET_NONE        0
 #define SOCKET_PATCH       1
 #define SOCKET_RUNESTONE   2
@@ -1832,8 +1832,8 @@ struct    obj_data
     OBJ_DATA *          in_obj;
     OBJ_DATA *          on;
     OBJ_DATA *          socketed;        /* first item slotted into a socket */
-    OBJ_DATA *          socketed_next;   /* next item in a socket on the same host */
-    OBJ_DATA *          socketed_in;     /* host, if this object is slotted into a socket */
+    OBJ_DATA *          socketed_next;   /* next socketable in a socket on the same item */
+    OBJ_DATA *          socketed_in;     /* item with the socket, if this object is slotted */
     CHAR_DATA *         carried_by;
     EXTRA_DESCR_DATA *  extra_descr;
     AFFECT_DATA *       affected;
@@ -2602,7 +2602,7 @@ void    extract_obj    args( ( OBJ_DATA *obj ) );
 /* Object sockets (src/socket.c).  Not spell-slot lookup. */
 int      socket_type_lookup      args( ( const char *name ) );
 const char *socket_type_name     args( ( int type ) );
-bool     item_is_socket_host_type args( ( int item_type ) );
+bool     item_may_have_sockets args( ( int item_type ) );
 int      socket_capacity         args( ( OBJ_INDEX_DATA *pObj, int type ) );
 int      socket_used_count       args( ( OBJ_DATA *obj, int type ) );
 SOCKET_DEF *new_socket_def       args( ( void ) );

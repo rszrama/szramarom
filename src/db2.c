@@ -467,7 +467,7 @@ void load_objects (FILE * fp)
                 pObjIndex->value[3] = skill_lookup (fread_word (fp));
                 pObjIndex->value[4] = fread_number (fp);
                 break;
-            case ITEM_SOCKET:
+            case ITEM_SOCKETABLE:
                 pObjIndex->value[0] = socket_type_lookup (fread_word (fp));
                 pObjIndex->value[1] = fread_number (fp);
                 pObjIndex->value[2] = fread_number (fp);
@@ -821,7 +821,7 @@ void convert_object (OBJ_INDEX_DATA * pObjIndex)
         case ITEM_MAP:
         case ITEM_CLOTHING:
         case ITEM_SCROLL:
-        case ITEM_SOCKET:
+        case ITEM_SOCKETABLE:
             break;
 
         case ITEM_WAND:

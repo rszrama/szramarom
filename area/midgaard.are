@@ -2944,11 +2944,11 @@ armor 0 AD
 1 40 50 P
 S patch 2
 #3393
-patch leather socket~
+patch leather socketable~
 a leather patch~
 A leather patch, ready to be slotted into a socket, lies here.~
 leather~
-socket 0 A
+socketable 0 A
 patch 0 0 0 0
 1 2 25 P
 A

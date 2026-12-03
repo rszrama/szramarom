@@ -434,7 +434,7 @@ const struct flag_type type_flags[] = {
     {"gem", ITEM_GEM, TRUE},
     {"jewelry", ITEM_JEWELRY, TRUE},
     {"jukebox", ITEM_JUKEBOX, TRUE},
-    {"socket", ITEM_SOCKET, TRUE},
+    {"socketable", ITEM_SOCKETABLE, TRUE},
     {NULL, 0, 0}
 };
 

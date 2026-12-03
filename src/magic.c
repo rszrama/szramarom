@@ -2315,7 +2315,7 @@ void spell_enchant_armor (int sn, int level, CHAR_DATA * ch, void *vo,
 
     if (obj->is_socketed)
     {
-        send_to_char ("You cannot enchant an item while it is slotted into a socket.\n\r", ch);
+        send_to_char ("You cannot enchant a socketable item while it is slotted into a socket.\n\r", ch);
         return;
     }
 
@@ -2504,7 +2504,7 @@ void spell_enchant_weapon (int sn, int level, CHAR_DATA * ch, void *vo,
 
     if (obj->is_socketed)
     {
-        send_to_char ("You cannot enchant an item while it is slotted into a socket.\n\r", ch);
+        send_to_char ("You cannot enchant a socketable item while it is slotted into a socket.\n\r", ch);
         return;
     }
 
@@ -3500,7 +3500,7 @@ void spell_identify (int sn, int level, CHAR_DATA * ch, void *vo, int target)
             send_to_char (buf, ch);
             break;
 
-        case ITEM_SOCKET:
+        case ITEM_SOCKETABLE:
             sprintf (buf, "Socket type is %s.\n\r",
                      socket_type_name (obj->value[0]));
             send_to_char (buf, ch);

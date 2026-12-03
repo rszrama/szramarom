@@ -1,11 +1,11 @@
 /***************************************************************************
  *  File: socket.c -- object sockets (patches, runestones, charms, resin). *
  *                                                                         *
- *  A socket is an opening on a host item.  How many sockets the host      *
- *  has is set on the prototype (area 'S <type> <count>' and oedit         *
- *  addsocket / remsocket).  Items slotted into those sockets are          *
- *  ITEM_SOCKET objects kept on a separate obj->socketed list, not         *
- *  contains.                                                              *
+ *  A socket is an opening on an item.  How many sockets the item has      *
+ *  is set on the prototype (area 'S <type> <count>' and oedit             *
+ *  addsocket / remsocket).  Socketable items slotted into those           *
+ *  sockets are ITEM_SOCKETABLE objects kept on a separate                 *
+ *  obj->socketed list, not contains.                                      *
  ***************************************************************************/
 
 #if defined(macintosh)
@@ -66,7 +66,7 @@ socket_type_name (int type)
 }
 
 bool
-item_is_socket_host_type (int item_type)
+item_may_have_sockets (int item_type)
 {
     switch (item_type)
     {
@@ -215,7 +215,7 @@ socket_used_count (OBJ_DATA * obj, int type)
 
     for (child = obj->socketed; child != NULL; child = child->socketed_next)
     {
-        if (child->item_type == ITEM_SOCKET && child->value[0] == type)
+        if (child->item_type == ITEM_SOCKETABLE && child->value[0] == type)
             count++;
     }
 
@@ -223,11 +223,11 @@ socket_used_count (OBJ_DATA * obj, int type)
 }
 
 /*
- * Slot a child into a host's socketed list.  The child must already have
- * been removed from the character, room, or container so that carry
- * counts are not doubled.  Child weight is then added back to the person
- * carrying the host (no WEIGHT_MULT).  A slotted child does not add to
- * carry_number.
+ * Slot a socketable item into another item's socketed list.  The
+ * socketable must already have been removed from the character, room, or
+ * container so that carry counts are not doubled.  Its weight is then
+ * added back to the person carrying the item with sockets (no
+ * WEIGHT_MULT).  A slotted socketable does not add to carry_number.
  */
 void
 obj_to_socketed (OBJ_DATA * child, OBJ_DATA * host)
@@ -301,7 +301,7 @@ obj_from_socketed (OBJ_DATA * child)
         }
 
         if (prev == NULL)
-            bug ("Obj_from_socketed: child not in list.", 0);
+            bug ("Obj_from_socketed: socketable not in list.", 0);
     }
 
     child->socketed_next = NULL;
@@ -436,13 +436,13 @@ do_attach (CHAR_DATA * ch, char *argument)
         return;
     }
 
-    if (child->item_type != ITEM_SOCKET)
+    if (child->item_type != ITEM_SOCKETABLE)
     {
         send_to_char ("Only patches, runestones, charms, and resin can be slotted into sockets.\n\r", ch);
         return;
     }
 
-    if (!item_is_socket_host_type (host->item_type))
+    if (!item_may_have_sockets (host->item_type))
     {
         send_to_char ("Only armor, weapons, jewelry, clothing, lights, and furniture may have sockets.\n\r", ch);
         return;
@@ -494,7 +494,7 @@ do_attach (CHAR_DATA * ch, char *argument)
 
     if (child->level > host->level + 5)
     {
-        send_to_char ("That is too powerful for the host item.\n\r", ch);
+        send_to_char ("That is too powerful for the item with the sockets.\n\r", ch);
         return;
     }
 
@@ -560,8 +560,9 @@ do_detach (CHAR_DATA * ch, char *argument)
 }
 
 /*
- * Apply or remove one child's affects on a character, respecting that
- * child's own enchanted flag.  Affects are never copied onto the host.
+ * Apply or remove one socketable item's affects on a character,
+ * respecting that item's own enchanted flag.  Affects are never copied
+ * onto the item with the sockets.
  */
 static void
 apply_socket_child (CHAR_DATA * ch, OBJ_DATA * child, bool fAdd)
@@ -780,7 +781,7 @@ show_socketed (CHAR_DATA * ch, OBJ_DATA * obj, bool show_affects)
 
         for (child = obj->socketed; child != NULL; child = child->socketed_next)
         {
-            if (child->item_type != ITEM_SOCKET
+            if (child->item_type != ITEM_SOCKETABLE
                 || child->value[0] != sd->type)
                 continue;
             sprintf (buf, "    %s\n\r",

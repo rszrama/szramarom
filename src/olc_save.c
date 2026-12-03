@@ -379,7 +379,7 @@ void save_object (FILE * fp, OBJ_INDEX_DATA * pObjIndex)
                      "", pObjIndex->value[4]);
             break;
 
-        case ITEM_SOCKET:
+        case ITEM_SOCKETABLE:
             fprintf (fp, "%s %d %d %d %d\n",
                      socket_type_name (pObjIndex->value[0]),
                      pObjIndex->value[1],

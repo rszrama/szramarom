@@ -1542,7 +1542,7 @@ void do_ostat (CHAR_DATA * ch, char *argument)
             }
         }
 
-    if (obj->item_type == ITEM_SOCKET)
+    if (obj->item_type == ITEM_SOCKETABLE)
     {
         sprintf (buf, "Socket type is %s.\n\r",
                  socket_type_name (obj->value[0]));
