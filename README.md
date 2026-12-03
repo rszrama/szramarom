@@ -77,7 +77,9 @@ When it is on, boot logs `Builder checks enabled.` and then:
 - **Fix_exits** warnings for non-reciprocal exits (skipped for exits flagged
   `EX_ONEWAY`, and for rooms in vnum range 1200–1299)
 - **Check Levels** reports when a reset loads an object that looks too high
-  (or a weapon that looks too low) for the mob it is given to
+  (or a weapon that looks too low) for the mob it is given to, and when a
+  socketable item slotted by an `A` reset is more than 3 levels above the
+  mob carrying it or more than 5 levels above the item it is slotted into
 
 These are meant for a non-production environment.
 
@@ -166,6 +168,20 @@ the running server execs.
   console and right-hand mapper free. See
   [`clients/mudlet/README.md`](clients/mudlet/README.md) for install and
   `szui` commands.
+- **Object sockets** on armor, weapons, jewelry, clothing, and
+  furniture. A socket is an opening on the item; you slot a socketable
+  item — a patch, runestone, or charm (`ITEM_SOCKETABLE`) — into
+  it with `attach` and remove it with `detach`. Worn items with sockets
+  grant the socketable item's bonuses to the wearer;
+  socketable items in furniture sockets boost regeneration for whoever is
+  using the furniture. See `HELP ATTACH` and
+  [`doc/sockets.txt`](doc/sockets.txt). Midgaard has two unused demo
+  prototypes (not reset into the world): a travel jacket (object 3392)
+  with two patch sockets, and a leather patch (object 3393). Builders can
+  load those onto a mob with an `E` reset followed by an `A` reset, which
+  slots a socketable item into a socket on the most recently loaded object
+  (`A 0 <socketable vnum> <limit> <host vnum> <count>`). `S` cannot be used
+  for that command, because it already ends the `#RESETS` list.
 
 ## Credits and license
 

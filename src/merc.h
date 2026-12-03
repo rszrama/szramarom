@@ -111,6 +111,7 @@ typedef struct    mob_index_data   MOB_INDEX_DATA;
 typedef struct    note_data        NOTE_DATA;
 typedef struct    obj_data         OBJ_DATA;
 typedef struct    obj_index_data   OBJ_INDEX_DATA;
+typedef struct    socket_def       SOCKET_DEF;
 typedef struct    pc_data          PC_DATA;
 typedef struct    gen_data         GEN_DATA;
 typedef struct    reset_data       RESET_DATA;
@@ -1110,6 +1111,13 @@ struct    kill_data
 #define ITEM_GEM         32
 #define ITEM_JEWELRY     33
 #define ITEM_JUKEBOX     34
+#define ITEM_SOCKETABLE      35    /* item that can be inserted into a socket (patch / runestone / charm) */
+
+/* Socket types for ITEM_SOCKETABLE and how many sockets an item may have. */
+#define SOCKET_NONE        0
+#define SOCKET_PATCH       1
+#define SOCKET_RUNESTONE   2
+#define SOCKET_CHARM       3
 
 
 
@@ -1773,6 +1781,16 @@ struct    extra_descr_data
 
 
 /*
+ * How many sockets an object prototype has (area-file 'S <type> <count>').
+ */
+struct    socket_def
+{
+    SOCKET_DEF *        next;
+    sh_int              type;
+    sh_int              count;
+};
+
+/*
  * Prototype for an object.
  */
 struct    obj_index_data
@@ -1780,6 +1798,7 @@ struct    obj_index_data
     OBJ_INDEX_DATA *    next;
     EXTRA_DESCR_DATA *  extra_descr;
     AFFECT_DATA *       affected;
+    SOCKET_DEF *        sockets;     /* sockets on this prototype; NULL if none */
     AREA_DATA *         area;        /* OLC */
     bool                new_format;
     char *              name;
@@ -1811,6 +1830,9 @@ struct    obj_data
     OBJ_DATA *          contains;
     OBJ_DATA *          in_obj;
     OBJ_DATA *          on;
+    OBJ_DATA *          socketed;        /* first item slotted into a socket */
+    OBJ_DATA *          socketed_next;   /* next socketable in a socket on the same item */
+    OBJ_DATA *          socketed_in;     /* item with the socket, if this object is slotted */
     CHAR_DATA *         carried_by;
     EXTRA_DESCR_DATA *  extra_descr;
     AFFECT_DATA *       affected;
@@ -1818,6 +1840,7 @@ struct    obj_data
     ROOM_INDEX_DATA *   in_room;
     bool                valid;
     bool                enchanted;
+    bool                is_socketed;     /* TRUE while slotted into a socket */
     char *              owner;
     char *              name;
     char *              short_descr;
@@ -2552,6 +2575,8 @@ bool    is_name        args( ( char *str, char *namelist ) );
 bool	is_full_name	args( ( const char *str, char *namelist ) );
 bool    is_exact_name    args( ( char *str, char *namelist ) );
 void    affect_to_char    args( ( CHAR_DATA *ch, AFFECT_DATA *paf ) );
+void    affect_modify    args( ( CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd ) );
+void    affect_check     args( ( CHAR_DATA *ch, int where, int vector ) );
 void    affect_to_obj    args( ( OBJ_DATA *obj, AFFECT_DATA *paf ) );
 void    affect_remove    args( ( CHAR_DATA *ch, AFFECT_DATA *paf ) );
 void    affect_remove_obj args( (OBJ_DATA *obj, AFFECT_DATA *paf ) );
@@ -2572,6 +2597,28 @@ void    obj_to_room    args( ( OBJ_DATA *obj, ROOM_INDEX_DATA *pRoomIndex ) );
 void    obj_to_obj    args( ( OBJ_DATA *obj, OBJ_DATA *obj_to ) );
 void    obj_from_obj    args( ( OBJ_DATA *obj ) );
 void    extract_obj    args( ( OBJ_DATA *obj ) );
+
+/* Object sockets (src/socket.c).  Not spell-slot lookup. */
+int      socket_type_lookup      args( ( const char *name ) );
+const char *socket_type_name     args( ( int type ) );
+bool     item_may_have_sockets args( ( int item_type ) );
+int      socket_capacity         args( ( OBJ_INDEX_DATA *pObj, int type ) );
+int      socket_used_count       args( ( OBJ_DATA *obj, int type ) );
+int      count_socketed          args( ( OBJ_INDEX_DATA *pObjIndex, OBJ_DATA *host ) );
+SOCKET_DEF *new_socket_def       args( ( void ) );
+void     free_socket_def         args( ( SOCKET_DEF *sd ) );
+void     add_socket_def          args( ( OBJ_INDEX_DATA *pObj, int type, int count ) );
+bool     remove_socket_def       args( ( OBJ_INDEX_DATA *pObj, int type ) );
+void     show_socket_defs        args( ( CHAR_DATA *ch, OBJ_INDEX_DATA *pObj ) );
+void     obj_to_socketed         args( ( OBJ_DATA *child, OBJ_DATA *host ) );
+void     obj_from_socketed       args( ( OBJ_DATA *child ) );
+void     fwrite_socketed         args( ( CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest ) );
+bool     is_quest_object         args( ( CHAR_DATA *ch, OBJ_DATA *obj ) );
+void     apply_socketed_affects  args( ( CHAR_DATA *ch, OBJ_DATA *host, bool fAdd ) );
+int      furniture_regen_rate    args( ( OBJ_DATA *furn, int apply_loc, int base ) );
+void     show_socketed           args( ( CHAR_DATA *ch, OBJ_DATA *obj, bool show_affects ) );
+void     do_attach               args( ( CHAR_DATA *ch, char *argument ) );
+void     do_detach               args( ( CHAR_DATA *ch, char *argument ) );
 void    extract_char    args( ( CHAR_DATA *ch, bool fPull ) );
 CD *    get_char_room    args( ( CHAR_DATA *ch, char *argument ) );
 CD *    get_char_world    args( ( CHAR_DATA *ch, char *argument ) );

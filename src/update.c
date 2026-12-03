@@ -221,7 +221,8 @@ int hit_gain (CHAR_DATA * ch)
     gain = gain * ch->in_room->heal_rate / 100;
 
     if (ch->on != NULL && ch->on->item_type == ITEM_FURNITURE)
-        gain = gain * ch->on->value[3] / 100;
+        gain = gain * furniture_regen_rate (ch->on, APPLY_HIT,
+                                           ch->on->value[3]) / 100;
 
     if (IS_AFFECTED (ch, AFF_POISON))
         gain /= 4;
@@ -303,7 +304,8 @@ int mana_gain (CHAR_DATA * ch)
     gain = gain * ch->in_room->mana_rate / 100;
 
     if (ch->on != NULL && ch->on->item_type == ITEM_FURNITURE)
-        gain = gain * ch->on->value[4] / 100;
+        gain = gain * furniture_regen_rate (ch->on, APPLY_MANA,
+                                           ch->on->value[4]) / 100;
 
     if (IS_AFFECTED (ch, AFF_POISON))
         gain /= 4;
@@ -354,7 +356,8 @@ int move_gain (CHAR_DATA * ch)
     gain = gain * ch->in_room->heal_rate / 100;
 
     if (ch->on != NULL && ch->on->item_type == ITEM_FURNITURE)
-        gain = gain * ch->on->value[3] / 100;
+        gain = gain * furniture_regen_rate (ch->on, APPLY_MOVE,
+                                           ch->on->value[3]) / 100;
 
     if (IS_AFFECTED (ch, AFF_POISON))
         gain /= 4;
@@ -1022,6 +1025,17 @@ void obj_update (void)
                 if (obj->wear_loc == WEAR_FLOAT)
                     act (message, obj->carried_by, obj, NULL, TO_ROOM);
             }
+        }
+        else if (obj->socketed_in != NULL
+                 && obj->socketed_in->carried_by != NULL)
+        {
+            act (message, obj->socketed_in->carried_by, obj, NULL, TO_CHAR);
+        }
+        else if (obj->socketed_in != NULL
+                 && obj->socketed_in->in_room != NULL
+                 && (rch = obj->socketed_in->in_room->people) != NULL)
+        {
+            act (message, rch, obj, NULL, TO_ALL);
         }
         else if (obj->in_room != NULL && (rch = obj->in_room->people) != NULL)
         {

@@ -2053,6 +2053,7 @@ REDIT (redit_oreset)
         send_to_char ("Syntax:  oreset <vnum> <args>\n\r", ch);
         send_to_char ("        -no_args               = into room\n\r", ch);
         send_to_char ("        -<obj_name>            = into obj\n\r", ch);
+        send_to_char ("        -socket <obj_name>     = into a socket\n\r", ch);
         send_to_char ("        -<mob_name> <wear_loc> = into mob\n\r", ch);
         return FALSE;
     }
@@ -2087,6 +2088,75 @@ REDIT (redit_oreset)
 
         sprintf (output, "%s (%d) has been loaded and added to resets.\n\r",
                  capitalize (pObjIndex->short_descr), pObjIndex->vnum);
+        send_to_char (output, ch);
+    }
+    else
+        /*
+         * Slot into a socket on an object in the room or on a mob here.
+         */
+    if (!str_cmp (arg2, "socket") || !str_cmp (arg2, "into"))
+    {
+        CHAR_DATA *vch;
+
+        if (argument[0] == '\0')
+        {
+            send_to_char ("Syntax:  oreset <vnum> socket <obj_name>\n\r", ch);
+            return FALSE;
+        }
+
+        if (pObjIndex->item_type != ITEM_SOCKETABLE)
+        {
+            send_to_char ("REdit: That object is not a socketable item.\n\r",
+                          ch);
+            return FALSE;
+        }
+
+        to_obj = get_obj_list (ch, argument, pRoom->contents);
+        if (to_obj == NULL)
+        {
+            for (vch = pRoom->people; vch != NULL && to_obj == NULL;
+                 vch = vch->next_in_room)
+                to_obj = get_obj_list (ch, argument, vch->carrying);
+        }
+
+        if (to_obj == NULL)
+        {
+            send_to_char ("REdit:  That item isn't here.\n\r", ch);
+            return FALSE;
+        }
+
+        if (socket_capacity (to_obj->pIndexData, pObjIndex->value[0]) <= 0)
+        {
+            send_to_char
+                ("REdit:  That item has no matching socket for this object.\n\r",
+                 ch);
+            return FALSE;
+        }
+
+        if (socket_used_count (to_obj, pObjIndex->value[0])
+            >= socket_capacity (to_obj->pIndexData, pObjIndex->value[0]))
+        {
+            send_to_char ("REdit:  That item has no free matching socket.\n\r",
+                          ch);
+            return FALSE;
+        }
+
+        pReset = new_reset_data ();
+        pReset->command = 'A';
+        pReset->arg1 = pObjIndex->vnum;
+        pReset->arg2 = -1;
+        pReset->arg3 = to_obj->pIndexData->vnum;
+        pReset->arg4 = 1;
+        add_reset (pRoom, pReset, 0 /* Last slot */ );
+
+        newobj = create_object (pObjIndex, number_fuzzy (to_obj->level));
+        obj_to_socketed (newobj, to_obj);
+
+        sprintf (output, "%s (%d) has been slotted into a socket on "
+                 "%s (%d) and added to resets.\n\r",
+                 capitalize (newobj->short_descr),
+                 newobj->pIndexData->vnum,
+                 to_obj->short_descr, to_obj->pIndexData->vnum);
         send_to_char (output, ch);
     }
     else
@@ -2399,6 +2469,12 @@ void show_obj_values (CHAR_DATA * ch, OBJ_INDEX_DATA * obj)
 
         case ITEM_MONEY:
             sprintf (buf, "[v0] Gold:   [%d]\n\r", obj->value[0]);
+            send_to_char (buf, ch);
+            break;
+
+        case ITEM_SOCKETABLE:
+            sprintf (buf, "[v0] Socket type:  %s\n\r",
+                     socket_type_name (obj->value[0]));
             send_to_char (buf, ch);
             break;
     }
@@ -2751,6 +2827,28 @@ bool set_obj_values (CHAR_DATA * ch, OBJ_INDEX_DATA * pObj, int value_num,
                     break;
             }
             break;
+
+        case ITEM_SOCKETABLE:
+            switch (value_num)
+            {
+                default:
+                    send_to_char ("v0 is the socket type: patch, runestone, or charm.\n\r", ch);
+                    return FALSE;
+                case 0:
+                {
+                    int typ = socket_type_lookup (argument);
+
+                    if (typ == SOCKET_NONE)
+                    {
+                        send_to_char ("Socket types: patch, runestone, charm.\n\r", ch);
+                        return FALSE;
+                    }
+                    send_to_char ("SOCKET TYPE SET.\n\r\n\r", ch);
+                    pObj->value[0] = typ;
+                    break;
+                }
+            }
+            break;
     }
 
     show_obj_values (ch, pObj);
@@ -2836,6 +2934,7 @@ OEDIT (oedit_show)
         cnt++;
     }
 
+    show_socket_defs (ch, pObj);
     show_obj_values (ch, pObj);
 
     return FALSE;
@@ -2885,6 +2984,88 @@ OEDIT (oedit_addaffect)
     send_to_char ("Affect added.\n\r", ch);
     return TRUE;
 }
+
+
+OEDIT (oedit_addsocket)
+{
+    OBJ_INDEX_DATA *pObj;
+    char typ_arg[MAX_STRING_LENGTH];
+    char cnt_arg[MAX_STRING_LENGTH];
+    int typ, count;
+
+    EDIT_OBJ (ch, pObj);
+
+    argument = one_argument (argument, typ_arg);
+    one_argument (argument, cnt_arg);
+
+    if (typ_arg[0] == '\0' || cnt_arg[0] == '\0' || !is_number (cnt_arg))
+    {
+        send_to_char ("Syntax:  addsocket [type] [count]\n\r", ch);
+        send_to_char ("Types:   patch, runestone, charm.\n\r", ch);
+        return FALSE;
+    }
+
+    if (!item_may_have_sockets (pObj->item_type))
+    {
+        send_to_char ("Only armor, weapon, jewelry, clothing, and furniture can have sockets.\n\r", ch);
+        return FALSE;
+    }
+
+    typ = socket_type_lookup (typ_arg);
+    if (typ == SOCKET_NONE)
+    {
+        send_to_char ("Types:   patch, runestone, charm.\n\r", ch);
+        return FALSE;
+    }
+
+    count = atoi (cnt_arg);
+    if (count < 1 || count > 20)
+    {
+        send_to_char ("Socket count must be between 1 and 20.\n\r", ch);
+        return FALSE;
+    }
+
+    add_socket_def (pObj, typ, count);
+    send_to_char ("Socket count set on this item.\n\r", ch);
+    return TRUE;
+}
+
+
+
+OEDIT (oedit_remsocket)
+{
+    OBJ_INDEX_DATA *pObj;
+    char typ_arg[MAX_STRING_LENGTH];
+    int typ;
+
+    EDIT_OBJ (ch, pObj);
+
+    one_argument (argument, typ_arg);
+
+    if (typ_arg[0] == '\0')
+    {
+        send_to_char ("Syntax:  remsocket [type]\n\r", ch);
+        send_to_char ("Types:   patch, runestone, charm.\n\r", ch);
+        return FALSE;
+    }
+
+    typ = socket_type_lookup (typ_arg);
+    if (typ == SOCKET_NONE)
+    {
+        send_to_char ("Types:   patch, runestone, charm.\n\r", ch);
+        return FALSE;
+    }
+
+    if (!remove_socket_def (pObj, typ))
+    {
+        send_to_char ("This item has no sockets of that type.\n\r", ch);
+        return FALSE;
+    }
+
+    send_to_char ("Sockets of that type removed from this item.\n\r", ch);
+    return TRUE;
+}
+
 
 OEDIT (oedit_addapply)
 {

@@ -314,6 +314,7 @@ OBJ_INDEX_DATA *new_obj_index (void)
     pObj->next = NULL;
     pObj->extra_descr = NULL;
     pObj->affected = NULL;
+    pObj->sockets = NULL;
     pObj->area = NULL;
     pObj->name = str_dup ("no name");
     pObj->short_descr = str_dup ("(no short description)");
@@ -341,6 +342,7 @@ void free_obj_index (OBJ_INDEX_DATA * pObj)
 {
     EXTRA_DESCR_DATA *pExtra;
     AFFECT_DATA *pAf;
+    SOCKET_DEF *sd, *sd_next;
 
     free_string (pObj->name);
     free_string (pObj->short_descr);
@@ -356,6 +358,13 @@ void free_obj_index (OBJ_INDEX_DATA * pObj)
     {
         free_extra_descr (pExtra);
     }
+
+    for (sd = pObj->sockets; sd != NULL; sd = sd_next)
+    {
+        sd_next = sd->next;
+        free_socket_def (sd);
+    }
+    pObj->sockets = NULL;
 
     pObj->next = obj_index_free;
     obj_index_free = pObj;

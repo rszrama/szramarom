@@ -1,0 +1,120 @@
+Object sockets
+==============
+
+Players slot socketable items (patches, runestones, and charms)
+into sockets on certain items (armor, weapons, jewelry, clothing,
+and furniture).  A socket is the opening on the item; the socketable item
+is slotted into it.  This file is the builder-facing companion to HELP
+ATTACH and the OEDIT / ITEM_SOCKETABLE helps in area/olc.hlp.
+
+
+Items with sockets
+------------------
+
+An item with sockets keeps its usual item type.  How many sockets it has
+is declared on the prototype only.  Valid types:
+
+    ITEM_ARMOR, ITEM_WEAPON, ITEM_JEWELRY, ITEM_CLOTHING,
+    ITEM_FURNITURE
+
+Any of those items may have any mix of socket types (a bedroll with patch
+sockets, a chair with runestone sockets, and so on).
+
+
+Area-file format
+----------------
+
+After the object's A (affect), F (flagged affect), and E (extra descr)
+lines, write one line per socket type:
+
+    S <type> <count>
+
+Types: patch, runestone, charm.  Example (an item with two patch
+sockets):
+
+    S patch 2
+
+OLC: from oedit, "addsocket patch 2" and "remsocket patch".  Saving the
+area writes the S lines.
+
+
+Socketable items (ITEM_SOCKETABLE)
+----------------------------------
+
+The object type keyword is "socketable".  value[0] is the type of socket
+the item fits into:
+
+    socketable 0 A
+    patch 0 0 0 0
+
+Bonuses are normal A / F lines (or oedit addaffect).  ITEM_GEM never
+fits a socket.  Give these items the TAKE wear flag so players can pick
+them up.
+
+
+Runtime behaviour
+-----------------
+
+Socketable items slotted into sockets live on a separate obj->socketed
+list, not in contains.  They are saved on the player file with a nested
+Socketed tag and survive copyover via a normal save.
+
+Worn items with sockets apply each socketable item's affects to the
+wearer, respecting that item's own enchanted flag.  Affects are never
+copied onto the item with the sockets.
+
+Socketable items in furniture sockets do not apply through equip.
+Instead they add percentage points to the furniture's regen rates for
+whoever is on it:
+
+    hit_gain  uses value[3] + sum(APPLY_HIT)
+    mana_gain uses value[4] + sum(APPLY_MANA)
+    move_gain uses value[3] + sum(APPLY_HIT) + sum(APPLY_MOVE)
+
+Shops will not buy an item that still has something slotted into its
+sockets.  A socketable item that expires while the item with sockets is
+worn is unapplied and then extracted; an item with sockets that expires
+takes everything in its sockets with it.
+
+
+Resets
+------
+
+Use an 'A' reset (not 'S' -- that letter already ends the #RESETS list)
+to slot a socketable item into the most recently loaded object of the
+named host vnum, whether that object was given or equipped to a mob
+(G/E), placed in a room (O), or put in a container (P):
+
+    A 0 <socketable vnum> <limit> <host vnum> <count>
+
+The fields follow 'P' (put in container): <limit> is the world count of
+that socketable vnum (-1 for no limit; values above 50 are treated as 6,
+as with P), and <count> is how many of that vnum to slot into this host.
+At load time the socketable vnum must exist and be ITEM_SOCKETABLE, and
+the host prototype must have a socket of the matching type.  At reset
+time the command is skipped if the host has no free matching socket, so
+repeated resets do not overflow.  The socketable item's level is set the
+same way P sets a contained object's level.  If the host is already worn,
+obj_to_socketed applies the socketable item's affects (they are not
+applied a second time on equip).
+
+OLC: RESET <number> OBJ <socketable vnum> socket <host vnum> [limit] [count]
+or, from redit, oreset <socketable vnum> socket <obj_name>.
+
+With --builder-checks, a 'Check Levels' warning is logged if the
+socketable item's level is more than 3 above the mob carrying the host
+(same threshold as a G/E reset) or more than 5 above the host (the
+attach rule: socketable level <= host level + 5).
+
+The Midgaard demo prototypes are not reset into the world.  Example of
+equipping a mob with a travel jacket that already has a leather patch
+slotted in:
+
+    M 0 <mob vnum> <mob limit> <room vnum> <room count>
+    E 0 3392 0 5
+    A 0 3393 -1 3392 1
+
+Object 3392 is a travel jacket with two patch sockets; 3393 is a leather
+patch (APPLY_HIT +10).  Wear location 5 is the body.
+
+See also HELP ATTACH and HELP RESETS.

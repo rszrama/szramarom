@@ -2313,6 +2313,12 @@ void spell_enchant_armor (int sn, int level, CHAR_DATA * ch, void *vo,
         return;
     }
 
+    if (obj->is_socketed)
+    {
+        send_to_char ("You cannot enchant a socketable item while it is slotted into a socket.\n\r", ch);
+        return;
+    }
+
     /* this means they have no bonus */
     ac_bonus = 0;
     fail = 25;                    /* base 25% chance of failure */
@@ -2493,6 +2499,12 @@ void spell_enchant_weapon (int sn, int level, CHAR_DATA * ch, void *vo,
     if (obj->wear_loc != -1)
     {
         send_to_char ("The item must be carried to be enchanted.\n\r", ch);
+        return;
+    }
+
+    if (obj->is_socketed)
+    {
+        send_to_char ("You cannot enchant a socketable item while it is slotted into a socket.\n\r", ch);
         return;
     }
 
@@ -3487,6 +3499,12 @@ void spell_identify (int sn, int level, CHAR_DATA * ch, void *vo, int target)
                      obj->value[3]);
             send_to_char (buf, ch);
             break;
+
+        case ITEM_SOCKETABLE:
+            sprintf (buf, "Socket type is %s.\n\r",
+                     socket_type_name (obj->value[0]));
+            send_to_char (buf, ch);
+            break;
     }
 
     if (!obj->enchanted)
@@ -3580,6 +3598,8 @@ void spell_identify (int sn, int level, CHAR_DATA * ch, void *vo, int target)
             }
         }
     }
+
+    show_socketed (ch, obj, TRUE);
 
     return;
 }

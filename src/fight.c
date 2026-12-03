@@ -1535,6 +1535,21 @@ void make_corpse (CHAR_DATA * ch)
         }
         REMOVE_BIT (obj->extra_flags, ITEM_VIS_DEATH);
 
+        {
+            OBJ_DATA *sock, *sock_next;
+
+            for (sock = obj->socketed; sock != NULL; sock = sock_next)
+            {
+                sock_next = sock->socketed_next;
+                if (IS_SET (sock->extra_flags, ITEM_ROT_DEATH) && !floating)
+                {
+                    sock->timer = number_range (5, 10);
+                    REMOVE_BIT (sock->extra_flags, ITEM_ROT_DEATH);
+                }
+                REMOVE_BIT (sock->extra_flags, ITEM_VIS_DEATH);
+            }
+        }
+
         if (IS_SET (obj->extra_flags, ITEM_INVENTORY))
             extract_obj (obj);
         else if (floating)

@@ -1774,6 +1774,60 @@ Banked gold is saved with your character and does not count against the
 weight of coins you carry.
 ~
 
+0 ATTACH DETACH SOCKETS SLOTS SOCKET SOCKETABLE~
+Syntax: attach <socketable> [to] <item>
+        attach <socketable> [on] <item>
+        detach <socketable>
+        detach <socketable> [from] <item>
+
+Certain items may have sockets for other items to be slotted into: armor,
+weapons, jewelry, clothing, and furniture. Socket types are patch, runestone,
+and charm.
+
+Any of those items may have any mix of socket types (a bedroll with patch
+sockets, a chair with runestone sockets, and so on).
+
+A socket is the opening on an item.  ATTACH slots a socketable item (a
+patch, runestone, or charm) into a free matching socket on an item
+with sockets.  Both items must be in your inventory, or the item with
+sockets may be worn; furniture with sockets may also be in the room.  The
+optional words TO and ON are ignored, as are FROM on DETACH.
+
+Rules:
+- The socketable item's level cannot exceed your level, and cannot exceed
+  the level of the item with the sockets plus five.
+- You cannot slot or use the current quest object as either item.
+- NODROP items cannot be slotted into a socket.
+- You cannot nest sockets (you cannot slot an item that already has sockets,
+  or a socketable item that is already slotted).
+- Gems never fit in sockets.
+- DETACH is free and returns the socketable item to your inventory.
+- You cannot enchant a socketable item while it is slotted into a socket.
+  Enchanting the item with the sockets is unchanged.
+- Shops will not buy an item that still has anything slotted into its
+  sockets.
+
+When you wear an item with sockets, bonuses from socketable items slotted
+into its sockets apply to you just like other gear.  They are never copied
+onto the item with the sockets.
+
+Furniture is different: items slotted into its sockets do not apply when
+you wear the furniture.  Instead they change how quickly you regenerate
+while you rest, sleep, or otherwise use it:
+
+- APPLY_HIT on slotted items adds percentage points to the furniture's
+  heal rate (value 3) for both hit and movement regeneration.
+- APPLY_MANA adds percentage points to the furniture's mana rate (value 4).
+- APPLY_MOVE adds percentage points only to movement regeneration, on top
+  of the heal rate and any APPLY_HIT bonus.
+
+Example: a bed with a heal rate of 100 and a patch of APPLY_HIT +25 yields
+125% hit and movement regeneration while you rest or sleep on it.
+
+LOOK or EXAMINE an item to see its sockets and what is slotted into them.
+Identify lists each socketable item's affects as well.
+~
+
 0 $~
 
 

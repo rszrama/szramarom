@@ -100,6 +100,8 @@ The following commands are available from within the OEDITOR:
 
 addaffect           - applies an affect to an object, no args for help
 delaffect           - removes an affect to an object, no args for help
+addsocket <type> <n>- give the item N sockets of that type (patch, runestone, charm)
+remsocket <type>    - remove sockets of that type from this prototype
 commands            - prints a list of possible commands
 cost <gold>         - sets the gold value of the object
 create <vnum>       - creates object with specified vnum
@@ -208,6 +210,7 @@ them...)
 0 RESETS~
 Syntax: RESET <number> OBJ <vnum> <location on body>    - equips last mobile
         RESET <number> OBJ <vnum> inside <obj vnum>     - store in container
+        RESET <number> OBJ <vnum> socket <obj vnum>     - slot into a socket
         RESET <number> OBJ <vnum> room                  - store in room
         RESET <number> MOB <vnum> [<max #>]             - load a mobile
         RESET <number> DELETE                           - delete a reset
@@ -221,6 +224,16 @@ For resets to be successful make sure that you add them in a logical order.
 For example if you are equiping a mobile don't load a container in the room
 and fill it with some objects and then continue equiping the mobile.  It is
 likely that resets will backfire if they are not carefully entered.
+
+To slot a socketable item into a socket on the most recently loaded object,
+use RESET <number> OBJ <socketable vnum> socket <host vnum> [limit] [count],
+or from redit: oreset <socketable vnum> socket <obj_name>.  In the area file
+this is an 'A' reset (S already ends the #RESETS list):
+
+    A 0 <socketable vnum> <limit> <host vnum> <count>
+
+Put it immediately after the O, G, E, or P reset that loads the item with
+the sockets.  The reset is skipped if that item has no free matching socket.
 
 If you wish to reset the room then use EDIT ROOM RESET.  
 ~
@@ -356,6 +369,42 @@ An up-to-date list of liquid types can be obtained by typing
    value 2    unused
    value 3    unused
    value 4    unused
+~
+
+
+0 ITEM_SOCKETABLE~
+.   value 0    socket type (patch, runestone, or charm)
+   value 1    unused
+   value 2    unused
+   value 3    unused
+   value 4    unused
+
+The area and OLC type keyword is "socketable".  Only socketable items
+(patches, runestones, and charms) can be slotted into sockets on
+another item.  Their bonuses come from normal addaffect (A / F) lines, not
+from these values.  See HELP ATTACH and the builder notes in doc/sockets.txt.
+~
+
+0 SOCKETS~
+A socket is an opening on an item that a socketable item can be slotted into.
+Declare how many sockets a prototype has with:
+
+   addsocket <type> <count>
+   remsocket <type>
+
+Types: patch, runestone, charm.  Items that may have sockets are
+ITEM_ARMOR, ITEM_WEAPON, ITEM_JEWELRY, ITEM_CLOTHING, or ITEM_FURNITURE,
+and any of those may have any mix of socket types (a bedroll
+with patch sockets, a chair with runestone sockets, and so on).  In the area
+file this is saved as:
+
+   S <type> <count>
+
+after the object's A, F, and E lines.  Items that go into sockets are type
+ITEM_SOCKETABLE (keyword socketable) whose v0 is the type of socket they
+fit.  To have a mob or room item load with something already slotted in,
+use an 'A' reset after the O, G, E, or P that loads the item with sockets
+(see HELP RESETS and doc/sockets.txt).  See also HELP ATTACH.
 ~
 
 -1 $~

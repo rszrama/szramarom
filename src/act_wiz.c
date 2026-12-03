@@ -1542,6 +1542,20 @@ void do_ostat (CHAR_DATA * ch, char *argument)
             }
         }
 
+    if (obj->item_type == ITEM_SOCKETABLE)
+    {
+        sprintf (buf, "Socket type is %s.\n\r",
+                 socket_type_name (obj->value[0]));
+        send_to_char (buf, ch);
+    }
+    if (obj->socketed_in != NULL)
+    {
+        sprintf (buf, "Slotted into a socket on: %s\n\r",
+                 obj->socketed_in->short_descr);
+        send_to_char (buf, ch);
+    }
+    show_socketed (ch, obj, TRUE);
+
     return;
 }
 

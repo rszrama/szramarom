@@ -1799,6 +1799,9 @@ void equip_char (CHAR_DATA * ch, OBJ_DATA * obj, int iWear)
     if (obj->item_type == ITEM_LIGHT
         && obj->value[2] != 0 && ch->in_room != NULL) ++ch->in_room->light;
 
+    /* Bonuses from items slotted into sockets apply to the wearer. */
+    apply_socketed_affects (ch, obj, TRUE);
+
     return;
 }
 
@@ -1878,6 +1881,8 @@ void unequip_char (CHAR_DATA * ch, OBJ_DATA * obj)
         && obj->value[2] != 0
         && ch->in_room != NULL
         && ch->in_room->light > 0) --ch->in_room->light;
+
+    apply_socketed_affects (ch, obj, FALSE);
 
     return;
 }
@@ -2059,12 +2064,20 @@ void extract_obj (OBJ_DATA * obj)
     OBJ_DATA *obj_content;
     OBJ_DATA *obj_next;
 
-    if (obj->in_room != NULL)
+    if (obj->is_socketed)
+        obj_from_socketed (obj);
+    else if (obj->in_room != NULL)
         obj_from_room (obj);
     else if (obj->carried_by != NULL)
         obj_from_char (obj);
     else if (obj->in_obj != NULL)
         obj_from_obj (obj);
+
+    for (obj_content = obj->socketed; obj_content; obj_content = obj_next)
+    {
+        obj_next = obj_content->socketed_next;
+        extract_obj (obj_content);
+    }
 
     for (obj_content = obj->contains; obj_content; obj_content = obj_next)
     {
@@ -2520,6 +2533,8 @@ int get_obj_weight (OBJ_DATA * obj)
     weight = obj->weight;
     for (tobj = obj->contains; tobj != NULL; tobj = tobj->next_content)
         weight += get_obj_weight (tobj) * WEIGHT_MULT (obj) / 100;
+    for (tobj = obj->socketed; tobj != NULL; tobj = tobj->socketed_next)
+        weight += get_obj_weight (tobj);
 
     return weight;
 }
@@ -2527,10 +2542,13 @@ int get_obj_weight (OBJ_DATA * obj)
 int get_true_weight (OBJ_DATA * obj)
 {
     int weight;
+    OBJ_DATA *tobj;
 
     weight = obj->weight;
-    for (obj = obj->contains; obj != NULL; obj = obj->next_content)
-        weight += get_obj_weight (obj);
+    for (tobj = obj->contains; tobj != NULL; tobj = tobj->next_content)
+        weight += get_obj_weight (tobj);
+    for (tobj = obj->socketed; tobj != NULL; tobj = tobj->socketed_next)
+        weight += get_obj_weight (tobj);
 
     return weight;
 }

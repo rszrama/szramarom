@@ -1234,6 +1234,7 @@ void do_look (CHAR_DATA * ch, char *argument)
                 if (++count == number)
                 {
                     send_to_char (pdesc, ch);
+                    show_socketed (ch, obj, FALSE);
                     return;
                 }
                 else
@@ -1246,6 +1247,7 @@ void do_look (CHAR_DATA * ch, char *argument)
                 if (++count == number)
                 {
                     send_to_char (pdesc, ch);
+                    show_socketed (ch, obj, FALSE);
                     return;
                 }
                 else
@@ -1257,6 +1259,7 @@ void do_look (CHAR_DATA * ch, char *argument)
                 {
                     send_to_char (obj->description, ch);
                     send_to_char ("\n\r", ch);
+                    show_socketed (ch, obj, FALSE);
                     return;
                 }
         }
@@ -1271,6 +1274,7 @@ void do_look (CHAR_DATA * ch, char *argument)
                 if (++count == number)
                 {
                     send_to_char (pdesc, ch);
+                    show_socketed (ch, obj, FALSE);
                     return;
                 }
 
@@ -1279,6 +1283,7 @@ void do_look (CHAR_DATA * ch, char *argument)
                 if (++count == number)
                 {
                     send_to_char (pdesc, ch);
+                    show_socketed (ch, obj, FALSE);
                     return;
                 }
 
@@ -1287,6 +1292,7 @@ void do_look (CHAR_DATA * ch, char *argument)
                 {
                     send_to_char (obj->description, ch);
                     send_to_char ("\n\r", ch);
+                    show_socketed (ch, obj, FALSE);
                     return;
                 }
         }

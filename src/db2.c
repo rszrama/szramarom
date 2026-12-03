@@ -421,6 +421,9 @@ void load_objects (FILE * fp)
         pObjIndex->area = area_last;    /* OLC */
         pObjIndex->new_format = TRUE;
         pObjIndex->reset_num = 0;
+        pObjIndex->sockets = NULL;
+        pObjIndex->affected = NULL;
+        pObjIndex->extra_descr = NULL;
         newobjs++;
         pObjIndex->name = fread_string (fp);
         pObjIndex->short_descr = fread_string (fp);
@@ -462,6 +465,13 @@ void load_objects (FILE * fp)
                 pObjIndex->value[1] = fread_number (fp);
                 pObjIndex->value[2] = fread_number (fp);
                 pObjIndex->value[3] = skill_lookup (fread_word (fp));
+                pObjIndex->value[4] = fread_number (fp);
+                break;
+            case ITEM_SOCKETABLE:
+                pObjIndex->value[0] = socket_type_lookup (fread_word (fp));
+                pObjIndex->value[1] = fread_number (fp);
+                pObjIndex->value[2] = fread_number (fp);
+                pObjIndex->value[3] = fread_number (fp);
                 pObjIndex->value[4] = fread_number (fp);
                 break;
             case ITEM_POTION:
@@ -585,6 +595,21 @@ void load_objects (FILE * fp)
                 top_ed++;
             }
 
+            else if (letter == 'S')
+            {
+                int typ, count;
+
+                typ = socket_type_lookup (fread_word (fp));
+                count = fread_number (fp);
+                if (typ <= SOCKET_NONE || count <= 0)
+                    bug ("Load_objects: bad socket line on vnum %d.", vnum);
+                else if (!item_may_have_sockets (pObjIndex->item_type))
+                    bug ("Load_objects: sockets not allowed on vnum %d.",
+                         vnum);
+                else
+                    add_socket_def (pObjIndex, typ, count);
+            }
+
             else
             {
                 ungetc (letter, fp);
@@ -682,6 +707,32 @@ void convert_objects (void)
                             if (!(pObjTo = get_obj_index (pReset->arg3)))
                             {
                                 bug ("Convert_objects: 'P': bad vnum %d.",
+                                     pReset->arg3);
+                                break;
+                            }
+
+                            pObj->level = pObj->level < 1 ? pObjTo->level
+                                : UMIN (pObj->level, pObjTo->level);
+                        }
+                        break;
+
+                    case 'A':
+                        {
+                            OBJ_INDEX_DATA *pObj, *pObjTo;
+
+                            if (!(pObj = get_obj_index (pReset->arg1)))
+                            {
+                                bug ("Convert_objects: 'A': bad vnum %d.",
+                                     pReset->arg1);
+                                break;
+                            }
+
+                            if (pObj->new_format)
+                                continue;
+
+                            if (!(pObjTo = get_obj_index (pReset->arg3)))
+                            {
+                                bug ("Convert_objects: 'A': bad vnum %d.",
                                      pReset->arg3);
                                 break;
                             }
@@ -799,6 +850,7 @@ void convert_object (OBJ_INDEX_DATA * pObjIndex)
         case ITEM_MAP:
         case ITEM_CLOTHING:
         case ITEM_SCROLL:
+        case ITEM_SOCKETABLE:
             break;
 
         case ITEM_WAND:

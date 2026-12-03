@@ -548,11 +548,14 @@ void fwrite_obj (CHAR_DATA * ch, OBJ_DATA * obj, FILE * fp, int iNest)
      */
     if (obj->next_content != NULL)
         fwrite_obj (ch, obj->next_content, fp, iNest);
+    if (obj->socketed_next != NULL)
+        fwrite_obj (ch, obj->socketed_next, fp, iNest);
 
     /*
      * Castrate storage characters.
      */
-    if ((ch->level < obj->level - 2 && obj->item_type != ITEM_CONTAINER)
+    if ((ch->level < obj->level - 2 && obj->item_type != ITEM_CONTAINER
+         && !obj->is_socketed)
         || obj->item_type == ITEM_KEY
         || (obj->item_type == ITEM_MAP && !obj->value[0]))
         return;
@@ -563,6 +566,8 @@ void fwrite_obj (CHAR_DATA * ch, OBJ_DATA * obj, FILE * fp, int iNest)
         fprintf (fp, "Oldstyle\n");
     if (obj->enchanted)
         fprintf (fp, "Enchanted\n");
+    if (obj->is_socketed)
+        fprintf (fp, "Socketed\n");
     fprintf (fp, "Nest %d\n", iNest);
 
     /* these data are only used if they do not match the defaults */
@@ -657,6 +662,9 @@ void fwrite_obj (CHAR_DATA * ch, OBJ_DATA * obj, FILE * fp, int iNest)
 
     if (obj->contains != NULL)
         fwrite_obj (ch, obj->contains, fp, iNest + 1);
+
+    if (obj->socketed != NULL)
+        fwrite_obj (ch, obj->socketed, fp, iNest + 1);
 
     return;
 }
@@ -1896,6 +1904,8 @@ void fread_obj (CHAR_DATA * ch, FILE * fp)
                         }
                         if (iNest == 0 || rgObjNest[iNest] == NULL)
                             obj_to_char (obj, ch);
+                        else if (obj->is_socketed)
+                            obj_to_socketed (obj, rgObjNest[iNest - 1]);
                         else
                             obj_to_obj (obj, rgObjNest[iNest - 1]);
                         return;
@@ -1944,6 +1954,13 @@ void fread_obj (CHAR_DATA * ch, FILE * fp)
 
 
             case 'S':
+                if (!str_cmp (word, "Socketed"))
+                {
+                    obj->is_socketed = TRUE;
+                    fMatch = TRUE;
+                    break;
+                }
+
                 KEY ("ShortDescr", obj->short_descr, fread_string (fp));
                 KEY ("ShD", obj->short_descr, fread_string (fp));
 

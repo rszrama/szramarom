@@ -428,6 +428,10 @@ The syntax of this section is:
 	R <:number> <room-vnum:number> <last-door:number>		\
 	<comment:to_eol>
     }
+    {
+	A <:number> <obj-vnum:number> <limit:number> <obj-vnum:number>	\
+	<count:number> <comment:to_eol>
+    }
     S
 
 To reset an area, the server executes each command in the list of reset
@@ -455,6 +459,7 @@ The reset commands are:
     E	equip object to mobile
     D	set state of door
     R	randomize room exits
+    A	slot a socketable object into a socket on an object
     S	stop (end of list)
 
 The '*' lines contain comments.  The 'S' line is the last line of the section.
@@ -504,6 +509,17 @@ Room exits must be coherent: if room 1 has an exit to room 2, and room 2 has an
 exit in the reverse direction, that exit must go back to room 1.  This doesn't
 prevent one-way exits; room 2 doesn't HAVE to have an exit in the reverse
 direction.
+
+For the 'A' command, the second number is the vnum of a socketable object
+(ITEM_SOCKETABLE) to slot into a socket.  The third number is a world-count
+limit for that vnum (as with 'P': -1 means no limit; values above 50 are
+treated as 6).  The fourth number is the vnum of the item with the sockets.
+The fifth number is how many of the socketable vnum to slot into that host.
+The actual host used is the most recently loaded object with the right vnum
+(the object just created by a preceding O, G, E, or P reset, when present).
+The object is not loaded if no such host exists, or if that host has no free
+socket of the matching type.  'S' cannot be used for this command, because
+'S' already ends the #RESETS list.
 
 For the 'R' command, the second number is the vnum of a room.  The third number
 is a door number.  When this command, the doors from 0 to the indicated door
