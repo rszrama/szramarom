@@ -1035,7 +1035,7 @@ void load_resets (FILE * fp)
         pReset->arg2 = fread_number (fp);
         pReset->arg3 = (letter == 'G' || letter == 'R')
             ? 0 : fread_number (fp);
-        pReset->arg4 = (letter == 'P' || letter == 'M')
+        pReset->arg4 = (letter == 'P' || letter == 'M' || letter == 'A')
             ? fread_number (fp) : 0;
         fread_to_eol (fp);
 
@@ -1049,6 +1049,7 @@ void load_resets (FILE * fp)
             case 'P':
             case 'G':
             case 'E':
+            case 'A':
                 break;
 
             case 'D':
@@ -1434,6 +1435,38 @@ void fix_exits (void)
                         }
                         break;
 
+                    case 'A':
+                        {
+                            OBJ_INDEX_DATA *pSock, *pHost;
+
+                            pSock = get_obj_index (pReset->arg1);
+                            pHost = get_obj_index (pReset->arg3);
+                            if (iLastObj == NULL)
+                            {
+                                bugf
+                                    ("fix_exits : reset in room %d with iLastObj NULL",
+                                     pRoomIndex->vnum);
+                                exit (1);
+                            }
+                            if (pSock->item_type != ITEM_SOCKETABLE)
+                            {
+                                bugf
+                                    ("fix_exits : 'A': vnum %d in room %d is not ITEM_SOCKETABLE",
+                                     pReset->arg1, pRoomIndex->vnum);
+                                exit (1);
+                            }
+                            if (socket_capacity (pHost, pSock->value[0]) <= 0)
+                            {
+                                bugf
+                                    ("fix_exits : 'A': object %d in room %d has no %s socket for %d",
+                                     pReset->arg3, pRoomIndex->vnum,
+                                     socket_type_name (pSock->value[0]),
+                                     pReset->arg1);
+                                exit (1);
+                            }
+                        }
+                        break;
+
                     case 'G':
                     case 'E':
                         get_obj_index (pReset->arg1);
@@ -1785,6 +1818,7 @@ void reset_room (ROOM_INDEX_DATA * pRoom)
                                             LEVEL_HERO - 1));
                 pObj->cost = 0;
                 obj_to_room (pObj, pRoom);
+                LastObj = pObj;
                 last = TRUE;
                 break;
 
@@ -1968,6 +2002,84 @@ void reset_room (ROOM_INDEX_DATA * pRoom)
                 obj_to_char (pObj, LastMob);
                 if (pReset->command == 'E')
                     equip_char (LastMob, pObj, pReset->arg3);
+                LastObj = pObj;
+                last = TRUE;
+                break;
+
+            case 'A':
+                if (!(pObjIndex = get_obj_index (pReset->arg1)))
+                {
+                    bug ("Reset_room: 'A': bad vnum %d.", pReset->arg1);
+                    continue;
+                }
+
+                if (!(pObjToIndex = get_obj_index (pReset->arg3)))
+                {
+                    bug ("Reset_room: 'A': bad vnum %d.", pReset->arg3);
+                    continue;
+                }
+
+                if (pReset->arg2 > 50)    /* old format */
+                    limit = 6;
+                else if (pReset->arg2 == -1 || pReset->arg2 == 0)    /* no limit */
+                    limit = 999;
+                else
+                    limit = pReset->arg2;
+
+                /* Prefer the object just loaded if it is the named host. */
+                if (LastObj == NULL || LastObj->pIndexData != pObjToIndex)
+                    LastObj = get_obj_type (pObjToIndex);
+
+                if (LastObj == NULL
+                    || (LastObj->in_room == NULL && !last)
+                    || (pRoom->area->nplayer > 0
+                        && LastObj->carried_by == NULL
+                        && !last)
+                    || (pObjIndex->count >= limit)
+                    || (count =
+                        count_socketed (pObjIndex, LastObj)) >= pReset->arg4
+                    || socket_used_count (LastObj, pObjIndex->value[0])
+                    >= socket_capacity (LastObj->pIndexData,
+                                        pObjIndex->value[0]))
+                {
+                    last = FALSE;
+                    break;
+                }
+
+                while (count < pReset->arg4
+                       && socket_used_count (LastObj, pObjIndex->value[0])
+                       < socket_capacity (LastObj->pIndexData,
+                                          pObjIndex->value[0]))
+                {
+                    pObj =
+                        create_object (pObjIndex,
+                                       number_fuzzy (LastObj->level));
+                    /* error message if it is too high */
+                    if (fBuilderChecks
+                        && ((LastMob != NULL
+                             && pObj->level > LastMob->level + 3)
+                            || pObj->level > LastObj->level + 5))
+                    {
+                        log_f ("Check Levels:");
+                        log_f ("  Object: (VNUM %5d)(Level %2d) %s",
+                               pObj->pIndexData->vnum,
+                               pObj->level,
+                               pObj->short_descr);
+                        log_f ("    Into: (VNUM %5d)(Level %2d) %s",
+                               LastObj->pIndexData->vnum,
+                               LastObj->level,
+                               LastObj->short_descr);
+                        if (LastMob != NULL)
+                            log_f ("     Mob: (VNUM %5d)(Level %2d) %s",
+                                   LastMob->pIndexData->vnum,
+                                   LastMob->level,
+                                   LastMob->short_descr);
+                    }
+                    obj_to_socketed (pObj, LastObj);
+                    count++;
+                    if (pObjIndex->count >= limit)
+                        break;
+                }
                 last = TRUE;
                 break;
 

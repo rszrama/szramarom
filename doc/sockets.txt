@@ -77,4 +77,45 @@ sockets.  A socketable item that expires while the item with sockets is
 worn is unapplied and then extracted; an item with sockets that expires
 takes everything in its sockets with it.
 
-See also HELP ATTACH.
+
+Resets
+------
+
+Use an 'A' reset (not 'S' -- that letter already ends the #RESETS list)
+to slot a socketable item into the most recently loaded object of the
+named host vnum, whether that object was given or equipped to a mob
+(G/E), placed in a room (O), or put in a container (P):
+
+    A 0 <socketable vnum> <limit> <host vnum> <count>
+
+The fields follow 'P' (put in container): <limit> is the world count of
+that socketable vnum (-1 for no limit; values above 50 are treated as 6,
+as with P), and <count> is how many of that vnum to slot into this host.
+At load time the socketable vnum must exist and be ITEM_SOCKETABLE, and
+the host prototype must have a socket of the matching type.  At reset
+time the command is skipped if the host has no free matching socket, so
+repeated resets do not overflow.  The socketable item's level is set the
+same way P sets a contained object's level.  If the host is already worn,
+obj_to_socketed applies the socketable item's affects (they are not
+applied a second time on equip).
+
+OLC: RESET <number> OBJ <socketable vnum> socket <host vnum> [limit] [count]
+or, from redit, oreset <socketable vnum> socket <obj_name>.
+
+With --builder-checks, a 'Check Levels' warning is logged if the
+socketable item's level is more than 3 above the mob carrying the host
+(same threshold as a G/E reset) or more than 5 above the host (the
+attach rule: socketable level <= host level + 5).
+
+The Midgaard demo prototypes are not reset into the world.  Example of
+equipping a mob with a travel jacket that already has a leather patch
+slotted in:
+
+    M 0 <mob vnum> <mob limit> <room vnum> <room count>
+    E 0 3392 0 5
+    A 0 3393 -1 3392 1
+
+Object 3392 is a travel jacket with two patch sockets; 3393 is a leather
+patch (APPLY_HIT +10).  Wear location 5 is the body.
+
+See also HELP ATTACH and HELP RESETS.

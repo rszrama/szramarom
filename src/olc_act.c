@@ -2053,6 +2053,7 @@ REDIT (redit_oreset)
         send_to_char ("Syntax:  oreset <vnum> <args>\n\r", ch);
         send_to_char ("        -no_args               = into room\n\r", ch);
         send_to_char ("        -<obj_name>            = into obj\n\r", ch);
+        send_to_char ("        -socket <obj_name>     = into a socket\n\r", ch);
         send_to_char ("        -<mob_name> <wear_loc> = into mob\n\r", ch);
         return FALSE;
     }
@@ -2087,6 +2088,75 @@ REDIT (redit_oreset)
 
         sprintf (output, "%s (%d) has been loaded and added to resets.\n\r",
                  capitalize (pObjIndex->short_descr), pObjIndex->vnum);
+        send_to_char (output, ch);
+    }
+    else
+        /*
+         * Slot into a socket on an object in the room or on a mob here.
+         */
+    if (!str_cmp (arg2, "socket") || !str_cmp (arg2, "into"))
+    {
+        CHAR_DATA *vch;
+
+        if (argument[0] == '\0')
+        {
+            send_to_char ("Syntax:  oreset <vnum> socket <obj_name>\n\r", ch);
+            return FALSE;
+        }
+
+        if (pObjIndex->item_type != ITEM_SOCKETABLE)
+        {
+            send_to_char ("REdit: That object is not a socketable item.\n\r",
+                          ch);
+            return FALSE;
+        }
+
+        to_obj = get_obj_list (ch, argument, pRoom->contents);
+        if (to_obj == NULL)
+        {
+            for (vch = pRoom->people; vch != NULL && to_obj == NULL;
+                 vch = vch->next_in_room)
+                to_obj = get_obj_list (ch, argument, vch->carrying);
+        }
+
+        if (to_obj == NULL)
+        {
+            send_to_char ("REdit:  That item isn't here.\n\r", ch);
+            return FALSE;
+        }
+
+        if (socket_capacity (to_obj->pIndexData, pObjIndex->value[0]) <= 0)
+        {
+            send_to_char
+                ("REdit:  That item has no matching socket for this object.\n\r",
+                 ch);
+            return FALSE;
+        }
+
+        if (socket_used_count (to_obj, pObjIndex->value[0])
+            >= socket_capacity (to_obj->pIndexData, pObjIndex->value[0]))
+        {
+            send_to_char ("REdit:  That item has no free matching socket.\n\r",
+                          ch);
+            return FALSE;
+        }
+
+        pReset = new_reset_data ();
+        pReset->command = 'A';
+        pReset->arg1 = pObjIndex->vnum;
+        pReset->arg2 = -1;
+        pReset->arg3 = to_obj->pIndexData->vnum;
+        pReset->arg4 = 1;
+        add_reset (pRoom, pReset, 0 /* Last slot */ );
+
+        newobj = create_object (pObjIndex, number_fuzzy (to_obj->level));
+        obj_to_socketed (newobj, to_obj);
+
+        sprintf (output, "%s (%d) has been slotted into a socket on "
+                 "%s (%d) and added to resets.\n\r",
+                 capitalize (newobj->short_descr),
+                 newobj->pIndexData->vnum,
+                 to_obj->short_descr, to_obj->pIndexData->vnum);
         send_to_char (output, ch);
     }
     else

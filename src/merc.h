@@ -2605,6 +2605,7 @@ const char *socket_type_name     args( ( int type ) );
 bool     item_may_have_sockets args( ( int item_type ) );
 int      socket_capacity         args( ( OBJ_INDEX_DATA *pObj, int type ) );
 int      socket_used_count       args( ( OBJ_DATA *obj, int type ) );
+int      count_socketed          args( ( OBJ_INDEX_DATA *pObjIndex, OBJ_DATA *host ) );
 SOCKET_DEF *new_socket_def       args( ( void ) );
 void     free_socket_def         args( ( SOCKET_DEF *sd ) );
 void     add_socket_def          args( ( OBJ_INDEX_DATA *pObj, int type, int count ) );

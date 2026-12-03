@@ -752,6 +752,18 @@ void save_resets (FILE * fp, AREA_DATA * pArea)
                                      pLastObj->short_descr);
                             break;
 
+                        case 'A':
+                            fprintf (fp,
+                                     "A 0 %d %d %d %d %s is slotted into %s\n",
+                                     pReset->arg1,
+                                     pReset->arg2,
+                                     pReset->arg3,
+                                     pReset->arg4,
+                                     capitalize (get_obj_index
+                                                 (pReset->arg1)->short_descr),
+                                     get_obj_index (pReset->arg3)->short_descr);
+                            break;
+
                         case 'G':
                             fprintf (fp, "G 0 %d 0 %s is given to %s\n",
                                      pReset->arg1,

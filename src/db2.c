@@ -713,6 +713,32 @@ void convert_objects (void)
                         }
                         break;
 
+                    case 'A':
+                        {
+                            OBJ_INDEX_DATA *pObj, *pObjTo;
+
+                            if (!(pObj = get_obj_index (pReset->arg1)))
+                            {
+                                bug ("Convert_objects: 'A': bad vnum %d.",
+                                     pReset->arg1);
+                                break;
+                            }
+
+                            if (pObj->new_format)
+                                continue;
+
+                            if (!(pObjTo = get_obj_index (pReset->arg3)))
+                            {
+                                bug ("Convert_objects: 'A': bad vnum %d.",
+                                     pReset->arg3);
+                                break;
+                            }
+
+                            pObj->level = pObj->level < 1 ? pObjTo->level
+                                : UMIN (pObj->level, pObjTo->level);
+                        }
+                        break;
+
                     case 'G':
                     case 'E':
                         if (!(pObj = get_obj_index (pReset->arg1)))

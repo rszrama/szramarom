@@ -222,6 +222,24 @@ socket_used_count (OBJ_DATA * obj, int type)
     return count;
 }
 
+int
+count_socketed (OBJ_INDEX_DATA * pObjIndex, OBJ_DATA * host)
+{
+    OBJ_DATA *child;
+    int count = 0;
+
+    if (host == NULL || pObjIndex == NULL)
+        return 0;
+
+    for (child = host->socketed; child != NULL; child = child->socketed_next)
+    {
+        if (child->pIndexData == pObjIndex)
+            count++;
+    }
+
+    return count;
+}
+
 /*
  * Slot a socketable item into another item's socketed list.  The
  * socketable must already have been removed from the character, room, or

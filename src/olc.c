@@ -1109,6 +1109,36 @@ void display_resets (CHAR_DATA * ch)
 
                 break;
 
+            case 'A':
+                if (!(pObjIndex = get_obj_index (pReset->arg1)))
+                {
+                    sprintf (buf, "Slot Object - Bad Object %d\n\r",
+                             pReset->arg1);
+                    strcat (final, buf);
+                    continue;
+                }
+
+                pObj = pObjIndex;
+
+                if (!(pObjToIndex = get_obj_index (pReset->arg3)))
+                {
+                    sprintf (buf, "Slot Object - Bad To Object %d\n\r",
+                             pReset->arg3);
+                    strcat (final, buf);
+                    continue;
+                }
+
+                sprintf (buf,
+                         "O[%5d] %-13.13s in a socket on      O[%5d] %2d-%2d %-15.15s\n\r",
+                         pReset->arg1,
+                         pObj->short_descr,
+                         pReset->arg3,
+                         pReset->arg2, pReset->arg4,
+                         pObjToIndex->short_descr);
+                strcat (final, buf);
+
+                break;
+
             case 'G':
             case 'E':
                 if (!(pObjIndex = get_obj_index (pReset->arg1)))
@@ -1398,6 +1428,45 @@ void do_resets (CHAR_DATA * ch, char *argument)
                 }
                 else
                     /*
+                     * Slotted into a socket on another object.
+                     * ----------------------------------------
+                     */
+                if (!str_prefix (arg4, "socket"))
+                {
+                    OBJ_INDEX_DATA *pSock, *pHost;
+
+                    pSock = get_obj_index (atoi (arg3));
+                    pHost = get_obj_index (is_number (arg5) ? atoi (arg5) : 0);
+                    if (pSock == NULL)
+                    {
+                        send_to_char ("Vnum doesn't exist.\n\r", ch);
+                        return;
+                    }
+                    if (pSock->item_type != ITEM_SOCKETABLE)
+                    {
+                        send_to_char
+                            ("Object 1 is not a socketable item.\n\r", ch);
+                        return;
+                    }
+                    if (pHost == NULL)
+                    {
+                        send_to_char ("Host vnum doesn't exist.\n\r", ch);
+                        return;
+                    }
+                    if (socket_capacity (pHost, pSock->value[0]) <= 0)
+                    {
+                        send_to_char
+                            ("Object 2 has no matching socket for that item.\n\r",
+                             ch);
+                        return;
+                    }
+                    pReset->command = 'A';
+                    pReset->arg2 = is_number (arg6) ? atoi (arg6) : 1;
+                    pReset->arg3 = pHost->vnum;
+                    pReset->arg4 = is_number (arg7) ? atoi (arg7) : 1;
+                }
+                else
+                    /*
                      * Inside the room.
                      * ----------------
                      */
@@ -1462,6 +1531,9 @@ void do_resets (CHAR_DATA * ch, char *argument)
                           ch);
             send_to_char
                 ("        RESET <number> OBJ <vnum> inside <vnum> [limit] [count]\n\r",
+                 ch);
+            send_to_char
+                ("        RESET <number> OBJ <vnum> socket <vnum> [limit] [count]\n\r",
                  ch);
             send_to_char ("        RESET <number> OBJ <vnum> room\n\r", ch);
             send_to_char

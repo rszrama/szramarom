@@ -210,6 +210,7 @@ them...)
 0 RESETS~
 Syntax: RESET <number> OBJ <vnum> <location on body>    - equips last mobile
         RESET <number> OBJ <vnum> inside <obj vnum>     - store in container
+        RESET <number> OBJ <vnum> socket <obj vnum>     - slot into a socket
         RESET <number> OBJ <vnum> room                  - store in room
         RESET <number> MOB <vnum> [<max #>]             - load a mobile
         RESET <number> DELETE                           - delete a reset
@@ -223,6 +224,16 @@ For resets to be successful make sure that you add them in a logical order.
 For example if you are equiping a mobile don't load a container in the room
 and fill it with some objects and then continue equiping the mobile.  It is
 likely that resets will backfire if they are not carefully entered.
+
+To slot a socketable item into a socket on the most recently loaded object,
+use RESET <number> OBJ <socketable vnum> socket <host vnum> [limit] [count],
+or from redit: oreset <socketable vnum> socket <obj_name>.  In the area file
+this is an 'A' reset (S already ends the #RESETS list):
+
+    A 0 <socketable vnum> <limit> <host vnum> <count>
+
+Put it immediately after the O, G, E, or P reset that loads the item with
+the sockets.  The reset is skipped if that item has no free matching socket.
 
 If you wish to reset the room then use EDIT ROOM RESET.  
 ~
@@ -391,7 +402,9 @@ file this is saved as:
 
 after the object's A, F, and E lines.  Items that go into sockets are type
 ITEM_SOCKETABLE (keyword socketable) whose v0 is the type of socket they
-fit.  See HELP ATTACH and doc/sockets.txt.
+fit.  To have a mob or room item load with something already slotted in,
+use an 'A' reset after the O, G, E, or P that loads the item with sockets
+(see HELP RESETS and doc/sockets.txt).  See also HELP ATTACH.
 ~
 
 -1 $~
