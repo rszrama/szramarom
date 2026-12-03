@@ -200,6 +200,8 @@ show_socket_defs (CHAR_DATA * ch, OBJ_INDEX_DATA * pObj)
     }
 }
 
+static void apply_socket_child (CHAR_DATA * ch, OBJ_DATA * child, bool fAdd);
+
 int
 socket_used_count (OBJ_DATA * obj, int type)
 {
@@ -256,7 +258,11 @@ obj_to_socketed (OBJ_DATA * child, OBJ_DATA * host)
     child->wear_loc = WEAR_NONE;
 
     if ((ch = host->carried_by) != NULL)
+    {
         ch->carry_weight += get_obj_weight (child);
+        if (host->wear_loc != WEAR_NONE && host->item_type != ITEM_FURNITURE)
+            apply_socket_child (ch, child, TRUE);
+    }
 }
 
 void
@@ -273,7 +279,11 @@ obj_from_socketed (OBJ_DATA * child)
     }
 
     if ((ch = host->carried_by) != NULL)
+    {
+        if (host->wear_loc != WEAR_NONE && host->item_type != ITEM_FURNITURE)
+            apply_socket_child (ch, child, FALSE);
         ch->carry_weight -= get_obj_weight (child);
+    }
 
     if (host->socketed == child)
         host->socketed = child->socketed_next;
@@ -545,4 +555,162 @@ do_detach (CHAR_DATA * ch, char *argument)
     obj_to_char (child, ch);
     act ("You detach $p from $P.", ch, child, host, TO_CHAR);
     act ("$n detaches $p from $P.", ch, child, host, TO_ROOM);
+}
+
+/*
+ * Apply or remove one child's affects on a character, respecting that
+ * child's own enchanted flag.  Affects are never copied onto the host.
+ */
+static void
+apply_socket_child (CHAR_DATA * ch, OBJ_DATA * child, bool fAdd)
+{
+    AFFECT_DATA *paf;
+    AFFECT_DATA *lpaf;
+    AFFECT_DATA *lpaf_next;
+
+    if (ch == NULL || child == NULL)
+        return;
+
+    if (fAdd)
+    {
+        if (!child->enchanted)
+        {
+            for (paf = child->pIndexData->affected; paf != NULL; paf = paf->next)
+            {
+                if (paf->location != APPLY_SPELL_AFFECT)
+                    affect_modify (ch, paf, TRUE);
+            }
+        }
+        for (paf = child->affected; paf != NULL; paf = paf->next)
+        {
+            if (paf->location == APPLY_SPELL_AFFECT)
+                affect_to_char (ch, paf);
+            else
+                affect_modify (ch, paf, TRUE);
+        }
+        return;
+    }
+
+    if (!child->enchanted)
+    {
+        for (paf = child->pIndexData->affected; paf != NULL; paf = paf->next)
+        {
+            if (paf->location == APPLY_SPELL_AFFECT)
+            {
+                for (lpaf = ch->affected; lpaf != NULL; lpaf = lpaf_next)
+                {
+                    lpaf_next = lpaf->next;
+                    if ((lpaf->type == paf->type) &&
+                        (lpaf->level == paf->level) &&
+                        (lpaf->location == APPLY_SPELL_AFFECT))
+                    {
+                        affect_remove (ch, lpaf);
+                        lpaf_next = NULL;
+                    }
+                }
+            }
+            else
+            {
+                affect_modify (ch, paf, FALSE);
+                affect_check (ch, paf->where, paf->bitvector);
+            }
+        }
+    }
+
+    for (paf = child->affected; paf != NULL; paf = paf->next)
+    {
+        if (paf->location == APPLY_SPELL_AFFECT)
+        {
+            for (lpaf = ch->affected; lpaf != NULL; lpaf = lpaf_next)
+            {
+                lpaf_next = lpaf->next;
+                if ((lpaf->type == paf->type) &&
+                    (lpaf->level == paf->level) &&
+                    (lpaf->location == APPLY_SPELL_AFFECT))
+                {
+                    affect_remove (ch, lpaf);
+                    lpaf_next = NULL;
+                }
+            }
+        }
+        else
+        {
+            affect_modify (ch, paf, FALSE);
+            affect_check (ch, paf->where, paf->bitvector);
+        }
+    }
+}
+
+void
+apply_socketed_affects (CHAR_DATA * ch, OBJ_DATA * host, bool fAdd)
+{
+    OBJ_DATA *child;
+
+    if (ch == NULL || host == NULL)
+        return;
+
+    /* Furniture sockets boost regen for whoever is on the furniture
+     * rather than applying through equip.  See furniture_regen_rate(). */
+    if (host->item_type == ITEM_FURNITURE)
+        return;
+
+    /* Light sockets apply to the person equipping the light, like other
+     * gear.  Resin area (room) effects are a future extension. */
+    for (child = host->socketed; child != NULL; child = child->socketed_next)
+        apply_socket_child (ch, child, fAdd);
+}
+
+static int
+socket_apply_sum (OBJ_DATA * host, int location)
+{
+    OBJ_DATA *child;
+    AFFECT_DATA *paf;
+    int bonus = 0;
+
+    if (host == NULL)
+        return 0;
+
+    for (child = host->socketed; child != NULL; child = child->socketed_next)
+    {
+        if (!child->enchanted)
+        {
+            for (paf = child->pIndexData->affected; paf != NULL;
+                 paf = paf->next)
+            {
+                if (paf->location == location)
+                    bonus += paf->modifier;
+            }
+        }
+        for (paf = child->affected; paf != NULL; paf = paf->next)
+        {
+            if (paf->location == location)
+                bonus += paf->modifier;
+        }
+    }
+
+    return bonus;
+}
+
+/*
+ * Furniture regen: attached children's APPLY_HIT / APPLY_MANA / APPLY_MOVE
+ * add as percentage points to the furniture's own heal/mana rates.
+ *
+ * hit_gain  uses value[3] + sum(APPLY_HIT)
+ * mana_gain uses value[4] + sum(APPLY_MANA)
+ * move_gain uses value[3] + sum(APPLY_HIT) + sum(APPLY_MOVE)
+ *
+ * Example: a bed with heal rate 100 and a +25 hit patch yields 125% hit
+ * (and movement) regen while resting or sleeping on it.
+ */
+int
+furniture_regen_rate (OBJ_DATA * furn, int apply_loc, int base)
+{
+    if (furn == NULL || furn->item_type != ITEM_FURNITURE)
+        return base;
+
+    if (apply_loc == APPLY_MOVE)
+        return base + socket_apply_sum (furn, APPLY_HIT)
+            + socket_apply_sum (furn, APPLY_MOVE);
+
+    return base + socket_apply_sum (furn, apply_loc);
 }

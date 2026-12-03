@@ -2313,6 +2313,12 @@ void spell_enchant_armor (int sn, int level, CHAR_DATA * ch, void *vo,
         return;
     }
 
+    if (obj->is_socketed)
+    {
+        send_to_char ("You cannot enchant an item while it is attached.\n\r", ch);
+        return;
+    }
+
     /* this means they have no bonus */
     ac_bonus = 0;
     fail = 25;                    /* base 25% chance of failure */
@@ -2493,6 +2499,12 @@ void spell_enchant_weapon (int sn, int level, CHAR_DATA * ch, void *vo,
     if (obj->wear_loc != -1)
     {
         send_to_char ("The item must be carried to be enchanted.\n\r", ch);
+        return;
+    }
+
+    if (obj->is_socketed)
+    {
+        send_to_char ("You cannot enchant an item while it is attached.\n\r", ch);
         return;
     }
 

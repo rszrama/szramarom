@@ -2576,6 +2576,8 @@ bool    is_name        args( ( char *str, char *namelist ) );
 bool	is_full_name	args( ( const char *str, char *namelist ) );
 bool    is_exact_name    args( ( char *str, char *namelist ) );
 void    affect_to_char    args( ( CHAR_DATA *ch, AFFECT_DATA *paf ) );
+void    affect_modify    args( ( CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd ) );
+void    affect_check     args( ( CHAR_DATA *ch, int where, int vector ) );
 void    affect_to_obj    args( ( OBJ_DATA *obj, AFFECT_DATA *paf ) );
 void    affect_remove    args( ( CHAR_DATA *ch, AFFECT_DATA *paf ) );
 void    affect_remove_obj args( (OBJ_DATA *obj, AFFECT_DATA *paf ) );

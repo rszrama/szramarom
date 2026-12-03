@@ -221,7 +221,8 @@ int hit_gain (CHAR_DATA * ch)
     gain = gain * ch->in_room->heal_rate / 100;
 
     if (ch->on != NULL && ch->on->item_type == ITEM_FURNITURE)
-        gain = gain * ch->on->value[3] / 100;
+        gain = gain * furniture_regen_rate (ch->on, APPLY_HIT,
+                                           ch->on->value[3]) / 100;
 
     if (IS_AFFECTED (ch, AFF_POISON))
         gain /= 4;
@@ -303,7 +304,8 @@ int mana_gain (CHAR_DATA * ch)
     gain = gain * ch->in_room->mana_rate / 100;
 
     if (ch->on != NULL && ch->on->item_type == ITEM_FURNITURE)
-        gain = gain * ch->on->value[4] / 100;
+        gain = gain * furniture_regen_rate (ch->on, APPLY_MANA,
+                                           ch->on->value[4]) / 100;
 
     if (IS_AFFECTED (ch, AFF_POISON))
         gain /= 4;
@@ -354,7 +356,8 @@ int move_gain (CHAR_DATA * ch)
     gain = gain * ch->in_room->heal_rate / 100;
 
     if (ch->on != NULL && ch->on->item_type == ITEM_FURNITURE)
-        gain = gain * ch->on->value[3] / 100;
+        gain = gain * furniture_regen_rate (ch->on, APPLY_MOVE,
+                                           ch->on->value[3]) / 100;
 
     if (IS_AFFECTED (ch, AFF_POISON))
         gain /= 4;
