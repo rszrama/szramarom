@@ -100,6 +100,8 @@ The following commands are available from within the OEDITOR:
 
 addaffect           - applies an affect to an object, no args for help
 delaffect           - removes an affect to an object, no args for help
+addsocket <type> <n>- set socket capacity (patch, runestone, charm, resin)
+remsocket <type>    - remove a socket type from this prototype
 commands            - prints a list of possible commands
 cost <gold>         - sets the gold value of the object
 create <vnum>       - creates object with specified vnum
@@ -356,6 +358,35 @@ An up-to-date list of liquid types can be obtained by typing
    value 2    unused
    value 3    unused
    value 4    unused
+~
+
+
+0 ITEM_SOCKET~
+.   value 0    socket type (patch, runestone, charm, or resin)
+   value 1    unused
+   value 2    unused
+   value 3    unused
+   value 4    unused
+
+Socket items are the only children that can be ATTACHed to a host.  Their
+bonuses come from normal addaffect (A / F) lines, not from these values.
+See HELP ATTACH and the builder notes in doc/sockets.txt.
+~
+
+0 SOCKETS~
+Object sockets (also called slots) are declared on a host prototype with:
+
+   addsocket <type> <count>
+   remsocket <type>
+
+Types: patch, runestone, charm, resin.  Hosts may be ITEM_ARMOR, ITEM_WEAPON,
+ITEM_JEWELRY, ITEM_CLOTHING, ITEM_LIGHT, or ITEM_FURNITURE, and any host may
+use any mix of types.  In the area file this is saved as:
+
+   S <type> <count>
+
+after the object's A, F, and E lines.  Children are a separate item type
+(ITEM_SOCKET) whose v0 is the socket type.  See HELP ATTACH and doc/sockets.txt.
 ~
 
 -1 $~

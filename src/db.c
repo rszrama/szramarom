@@ -192,7 +192,7 @@ int newobjs = 0;
  * Increase MAX_STRING if you have too.
  * Tune the others only if you understand what you're doing.
  */
-#define            MAX_STRING    1413120
+#define            MAX_STRING    1544192
 #define            MAX_PERM_BLOCK    131072
 #define            MAX_MEM_LIST    11
 
@@ -2429,6 +2429,7 @@ OBJ_DATA *create_object (OBJ_INDEX_DATA * pObjIndex, int level)
         case ITEM_ROOM_KEY:
         case ITEM_GEM:
         case ITEM_JEWELRY:
+        case ITEM_SOCKET:
             break;
 
         case ITEM_JUKEBOX:

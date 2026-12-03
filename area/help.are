@@ -1774,6 +1774,56 @@ Banked gold is saved with your character and does not count against the
 weight of coins you carry.
 ~
 
+0 ATTACH DETACH SOCKETS SLOTS SOCKET~
+Syntax: attach <item> [to] <host>
+        attach <item> [on] <host>
+        detach <item>
+        detach <item> [from] <host>
+
+Certain gear can hold sockets: armor, weapons, jewelry, clothing, lights,
+and furniture.  Socket types are patch, runestone, charm, and resin.  Any
+host type may have any mix of socket types (a bedroll with patch sockets,
+a chair with runestone sockets, and so on).
+
+ATTACH requires a socket item (ITEM_SOCKET) and a host with a free matching
+socket.  Both items must be in your inventory, or the host may be worn;
+furniture hosts may also be in the room.  The optional words TO and ON are
+ignored, as are FROM on DETACH.
+
+Rules:
+- The child's level cannot exceed your level, and cannot exceed the host's
+  level plus five.
+- You cannot attach or use the current quest object as either item.
+- NODROP items cannot be attached.
+- Sockets cannot be nested (you cannot attach a host, or an already
+  attached item).
+- Gems never fit in sockets.
+- DETACH is free and returns the child to your inventory.
+- You cannot enchant an item while it is attached.  Enchanting the host
+  is unchanged.
+- Shops will not buy a host that still has anything attached.
+
+When you wear a host (including a light), the attached children's bonuses
+apply to you just like other gear.  They are never copied onto the host.
+Resin area (room) effects are not implemented yet.
+
+Furniture is different: attached bonuses do not apply when you wear the
+furniture.  Instead they change how quickly you regenerate while you rest,
+sleep, or otherwise use it:
+
+- APPLY_HIT on attached children adds percentage points to the furniture's
+  heal rate (value 3) for both hit and movement regeneration.
+- APPLY_MANA adds percentage points to the furniture's mana rate (value 4).
+- APPLY_MOVE adds percentage points only to movement regeneration, on top
+  of the heal rate and any APPLY_HIT bonus.
+
+Example: a bed with a heal rate of 100 and a patch of APPLY_HIT +25 yields
+125% hit and movement regeneration while you rest or sleep on it.
+
+LOOK or EXAMINE a host to see its sockets and what is attached.  Identify
+lists each child's affects as well.
+~
+
 0 $~
 
 

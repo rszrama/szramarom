@@ -244,7 +244,7 @@ obj_to_socketed (OBJ_DATA * child, OBJ_DATA * host)
         obj_from_room (child);
     else if (child->in_obj != NULL)
         obj_from_obj (child);
-    else if (child->is_socketed)
+    else if (child->socketed_in != NULL)
         obj_from_socketed (child);
 
     child->socketed_next = host->socketed;
@@ -714,3 +714,81 @@ furniture_regen_rate (OBJ_DATA * furn, int apply_loc, int base)
 
     return base + socket_apply_sum (furn, apply_loc);
 }
+
+static void
+show_socket_affects (CHAR_DATA * ch, OBJ_DATA * child)
+{
+    AFFECT_DATA *paf;
+    char buf[MAX_STRING_LENGTH];
+
+    if (!child->enchanted)
+    {
+        for (paf = child->pIndexData->affected; paf != NULL; paf = paf->next)
+        {
+            if (paf->location != APPLY_NONE && paf->modifier != 0)
+            {
+                sprintf (buf, "      Affects %s by %d.\n\r",
+                         affect_loc_name (paf->location), paf->modifier);
+                send_to_char (buf, ch);
+            }
+        }
+    }
+
+    for (paf = child->affected; paf != NULL; paf = paf->next)
+    {
+        if (paf->location != APPLY_NONE && paf->modifier != 0)
+        {
+            sprintf (buf, "      Affects %s by %d.\n\r",
+                     affect_loc_name (paf->location), paf->modifier);
+            send_to_char (buf, ch);
+        }
+    }
+}
+
+void
+show_socketed (CHAR_DATA * ch, OBJ_DATA * obj, bool show_affects)
+{
+    SOCKET_DEF *sd;
+    OBJ_DATA *child;
+    char buf[MAX_STRING_LENGTH];
+    int used, cap, empty, i;
+    bool header = FALSE;
+
+    if (ch == NULL || obj == NULL || obj->pIndexData == NULL)
+        return;
+
+    if (obj->pIndexData->sockets == NULL && obj->socketed == NULL)
+        return;
+
+    for (sd = obj->pIndexData->sockets; sd != NULL; sd = sd->next)
+    {
+        if (!header)
+        {
+            send_to_char ("Sockets:\n\r", ch);
+            header = TRUE;
+        }
+        cap = sd->count;
+        used = socket_used_count (obj, sd->type);
+        sprintf (buf, "  %s: %d/%d\n\r", socket_type_name (sd->type), used,
+                 cap);
+        send_to_char (buf, ch);
+
+        for (child = obj->socketed; child != NULL; child = child->socketed_next)
+        {
+            if (child->item_type != ITEM_SOCKET
+                || child->value[0] != sd->type)
+                continue;
+            sprintf (buf, "    %s\n\r",
+                     can_see_obj (ch, child) ? child->short_descr :
+                     "something");
+            send_to_char (buf, ch);
+            if (show_affects)
+                show_socket_affects (ch, child);
+        }
+
+        empty = cap - used;
+        for (i = 0; i < empty; i++)
+            send_to_char ("    (empty)\n\r", ch);
+    }
+}
+

@@ -3499,6 +3499,12 @@ void spell_identify (int sn, int level, CHAR_DATA * ch, void *vo, int target)
                      obj->value[3]);
             send_to_char (buf, ch);
             break;
+
+        case ITEM_SOCKET:
+            sprintf (buf, "Socket type is %s.\n\r",
+                     socket_type_name (obj->value[0]));
+            send_to_char (buf, ch);
+            break;
     }
 
     if (!obj->enchanted)
@@ -3592,6 +3598,8 @@ void spell_identify (int sn, int level, CHAR_DATA * ch, void *vo, int target)
             }
         }
     }
+
+    show_socketed (ch, obj, TRUE);
 
     return;
 }

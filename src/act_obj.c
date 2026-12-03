@@ -2571,6 +2571,9 @@ int get_cost (CHAR_DATA * keeper, OBJ_DATA * obj, bool fBuy)
     if (obj == NULL || (pShop = keeper->pIndexData->pShop) == NULL)
         return 0;
 
+    if (!fBuy && obj->socketed != NULL)
+        return 0;
+
     if (fBuy)
     {
         cost = obj->cost * pShop->profit_buy / 100;
@@ -2987,6 +2990,14 @@ void do_sell (CHAR_DATA * ch, char *argument)
     if (!can_drop_obj (ch, obj))
     {
         send_to_char ("You can't let go of it.\n\r", ch);
+        return;
+    }
+
+    if (obj->socketed != NULL)
+    {
+        act ("$n tells you 'Detach everything from $p first'.",
+             keeper, obj, ch, TO_VICT);
+        ch->reply = keeper;
         return;
     }
 

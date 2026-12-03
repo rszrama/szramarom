@@ -2934,6 +2934,25 @@ unknown~
 container GOY A
 2500 B 0 2500 25
 0 0 0 P
+#3392
+jacket travel sockets~
+a travel jacket~
+A sturdy travel jacket, stitched for patches, lies here.~
+leather~
+armor 0 AD
+5 5 5 2 0
+1 40 50 P
+S patch 2
+#3393
+patch leather socket~
+a leather patch~
+A leather patch, ready to be sewn onto clothing, lies here.~
+leather~
+socket 0 A
+patch 0 0 0 0
+1 2 25 P
+A
+13 10
 #0
 
 

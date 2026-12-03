@@ -821,6 +821,7 @@ void convert_object (OBJ_INDEX_DATA * pObjIndex)
         case ITEM_MAP:
         case ITEM_CLOTHING:
         case ITEM_SCROLL:
+        case ITEM_SOCKET:
             break;
 
         case ITEM_WAND:

@@ -1026,6 +1026,17 @@ void obj_update (void)
                     act (message, obj->carried_by, obj, NULL, TO_ROOM);
             }
         }
+        else if (obj->socketed_in != NULL
+                 && obj->socketed_in->carried_by != NULL)
+        {
+            act (message, obj->socketed_in->carried_by, obj, NULL, TO_CHAR);
+        }
+        else if (obj->socketed_in != NULL
+                 && obj->socketed_in->in_room != NULL
+                 && (rch = obj->socketed_in->in_room->people) != NULL)
+        {
+            act (message, rch, obj, NULL, TO_ALL);
+        }
         else if (obj->in_room != NULL && (rch = obj->in_room->people) != NULL)
         {
             if (!(obj->in_obj && obj->in_obj->pIndexData->vnum == OBJ_VNUM_PIT
