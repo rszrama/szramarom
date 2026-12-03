@@ -290,6 +290,8 @@ const struct olc_cmd_type oedit_table[] = {
 
     {"addaffect", oedit_addaffect},
     {"addapply", oedit_addapply},
+    {"addsocket", oedit_addsocket},
+    {"remsocket", oedit_remsocket},
     {"commands", show_commands},
     {"cost", oedit_cost},
     {"create", oedit_create},

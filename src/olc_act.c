@@ -2401,6 +2401,12 @@ void show_obj_values (CHAR_DATA * ch, OBJ_INDEX_DATA * obj)
             sprintf (buf, "[v0] Gold:   [%d]\n\r", obj->value[0]);
             send_to_char (buf, ch);
             break;
+
+        case ITEM_SOCKET:
+            sprintf (buf, "[v0] Socket type:  %s\n\r",
+                     socket_type_name (obj->value[0]));
+            send_to_char (buf, ch);
+            break;
     }
 
     return;
@@ -2751,6 +2757,28 @@ bool set_obj_values (CHAR_DATA * ch, OBJ_INDEX_DATA * pObj, int value_num,
                     break;
             }
             break;
+
+        case ITEM_SOCKET:
+            switch (value_num)
+            {
+                default:
+                    send_to_char ("v0 is the socket type: patch, runestone, charm, or resin.\n\r", ch);
+                    return FALSE;
+                case 0:
+                {
+                    int typ = socket_type_lookup (argument);
+
+                    if (typ == SOCKET_NONE)
+                    {
+                        send_to_char ("Socket types: patch, runestone, charm, resin.\n\r", ch);
+                        return FALSE;
+                    }
+                    send_to_char ("SOCKET TYPE SET.\n\r\n\r", ch);
+                    pObj->value[0] = typ;
+                    break;
+                }
+            }
+            break;
     }
 
     show_obj_values (ch, pObj);
@@ -2836,6 +2864,7 @@ OEDIT (oedit_show)
         cnt++;
     }
 
+    show_socket_defs (ch, pObj);
     show_obj_values (ch, pObj);
 
     return FALSE;
@@ -2885,6 +2914,88 @@ OEDIT (oedit_addaffect)
     send_to_char ("Affect added.\n\r", ch);
     return TRUE;
 }
+
+
+OEDIT (oedit_addsocket)
+{
+    OBJ_INDEX_DATA *pObj;
+    char typ_arg[MAX_STRING_LENGTH];
+    char cnt_arg[MAX_STRING_LENGTH];
+    int typ, count;
+
+    EDIT_OBJ (ch, pObj);
+
+    argument = one_argument (argument, typ_arg);
+    one_argument (argument, cnt_arg);
+
+    if (typ_arg[0] == '\0' || cnt_arg[0] == '\0' || !is_number (cnt_arg))
+    {
+        send_to_char ("Syntax:  addsocket [type] [count]\n\r", ch);
+        send_to_char ("Types:   patch, runestone, charm, resin.\n\r", ch);
+        return FALSE;
+    }
+
+    if (!item_is_socket_host_type (pObj->item_type))
+    {
+        send_to_char ("Only armor, weapon, jewelry, clothing, light, and furniture can have sockets.\n\r", ch);
+        return FALSE;
+    }
+
+    typ = socket_type_lookup (typ_arg);
+    if (typ == SOCKET_NONE)
+    {
+        send_to_char ("Types:   patch, runestone, charm, resin.\n\r", ch);
+        return FALSE;
+    }
+
+    count = atoi (cnt_arg);
+    if (count < 1 || count > 20)
+    {
+        send_to_char ("Socket count must be between 1 and 20.\n\r", ch);
+        return FALSE;
+    }
+
+    add_socket_def (pObj, typ, count);
+    send_to_char ("Socket capacity set.\n\r", ch);
+    return TRUE;
+}
+
+
+
+OEDIT (oedit_remsocket)
+{
+    OBJ_INDEX_DATA *pObj;
+    char typ_arg[MAX_STRING_LENGTH];
+    int typ;
+
+    EDIT_OBJ (ch, pObj);
+
+    one_argument (argument, typ_arg);
+
+    if (typ_arg[0] == '\0')
+    {
+        send_to_char ("Syntax:  remsocket [type]\n\r", ch);
+        send_to_char ("Types:   patch, runestone, charm, resin.\n\r", ch);
+        return FALSE;
+    }
+
+    typ = socket_type_lookup (typ_arg);
+    if (typ == SOCKET_NONE)
+    {
+        send_to_char ("Types:   patch, runestone, charm, resin.\n\r", ch);
+        return FALSE;
+    }
+
+    if (!remove_socket_def (pObj, typ))
+    {
+        send_to_char ("That socket type is not defined on this object.\n\r", ch);
+        return FALSE;
+    }
+
+    send_to_char ("Socket type removed.\n\r", ch);
+    return TRUE;
+}
+
 
 OEDIT (oedit_addapply)
 {

@@ -421,6 +421,9 @@ void load_objects (FILE * fp)
         pObjIndex->area = area_last;    /* OLC */
         pObjIndex->new_format = TRUE;
         pObjIndex->reset_num = 0;
+        pObjIndex->sockets = NULL;
+        pObjIndex->affected = NULL;
+        pObjIndex->extra_descr = NULL;
         newobjs++;
         pObjIndex->name = fread_string (fp);
         pObjIndex->short_descr = fread_string (fp);
@@ -462,6 +465,13 @@ void load_objects (FILE * fp)
                 pObjIndex->value[1] = fread_number (fp);
                 pObjIndex->value[2] = fread_number (fp);
                 pObjIndex->value[3] = skill_lookup (fread_word (fp));
+                pObjIndex->value[4] = fread_number (fp);
+                break;
+            case ITEM_SOCKET:
+                pObjIndex->value[0] = socket_type_lookup (fread_word (fp));
+                pObjIndex->value[1] = fread_number (fp);
+                pObjIndex->value[2] = fread_number (fp);
+                pObjIndex->value[3] = fread_number (fp);
                 pObjIndex->value[4] = fread_number (fp);
                 break;
             case ITEM_POTION:
@@ -583,6 +593,18 @@ void load_objects (FILE * fp)
                 ed->next = pObjIndex->extra_descr;
                 pObjIndex->extra_descr = ed;
                 top_ed++;
+            }
+
+            else if (letter == 'S')
+            {
+                int typ, count;
+
+                typ = socket_type_lookup (fread_word (fp));
+                count = fread_number (fp);
+                if (typ <= SOCKET_NONE || count <= 0)
+                    bug ("Load_objects: bad socket line on vnum %d.", vnum);
+                else
+                    add_socket_def (pObjIndex, typ, count);
             }
 
             else

@@ -73,6 +73,7 @@ const struct item_type item_table[] = {
     {ITEM_GEM, "gem"},
     {ITEM_JEWELRY, "jewelry"},
     {ITEM_JUKEBOX, "jukebox"},
+    {ITEM_SOCKET, "socket"},
     {0, NULL}
 };
 

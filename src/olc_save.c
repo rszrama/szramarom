@@ -378,6 +378,15 @@ void save_object (FILE * fp, OBJ_INDEX_DATA * pObjIndex)
                      skill_table[pObjIndex->value[3]].name :
                      "", pObjIndex->value[4]);
             break;
+
+        case ITEM_SOCKET:
+            fprintf (fp, "%s %d %d %d %d\n",
+                     socket_type_name (pObjIndex->value[0]),
+                     pObjIndex->value[1],
+                     pObjIndex->value[2],
+                     pObjIndex->value[3],
+                     pObjIndex->value[4]);
+            break;
     }
 
     fprintf (fp, "%d ", pObjIndex->level);
@@ -437,6 +446,13 @@ void save_object (FILE * fp, OBJ_INDEX_DATA * pObjIndex)
     {
         fprintf (fp, "E\n%s~\n%s~\n", pEd->keyword,
                  fix_string (pEd->description));
+    }
+
+    {
+        SOCKET_DEF *sd;
+
+        for (sd = pObjIndex->sockets; sd != NULL; sd = sd->next)
+            fprintf (fp, "S %s %d\n", socket_type_name (sd->type), sd->count);
     }
 
     return;
