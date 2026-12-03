@@ -2542,6 +2542,18 @@ void clone_object (OBJ_DATA * parent, OBJ_DATA * clone)
         clone->extra_descr = ed_new;
     }
 
+    /* Deep-clone attached sockets (contains are not cloned). */
+    {
+        OBJ_DATA *child, *copy;
+
+        for (child = parent->socketed; child != NULL;
+             child = child->socketed_next)
+        {
+            copy = create_object (child->pIndexData, child->level);
+            clone_object (child, copy);
+            obj_to_socketed (copy, clone);
+        }
+    }
 }
 
 
